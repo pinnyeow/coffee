@@ -1,3 +1,5 @@
+import { methodOf, shapeOf, formatRatio, isMilkDrink, type BrewMethod } from './methods'
+
 export function xbloomGrindToDescription(g: number | null): string | null {
   if (g == null) return null
   if (g <= 48) return 'Fine'
@@ -18,6 +20,12 @@ export type ShareableBrew = {
   time_seconds: number | null
   rating: number
   notes: string | null
+  /** Missing → xBloom (today's format, unchanged). */
+  brew_method?: string | null
+  yield_g?: number | null
+  grind_setting?: string | null
+  drink_style?: string | null
+  milk_kind?: string | null
 }
 
 function formatTime(seconds: number | null) {
@@ -27,7 +35,43 @@ function formatTime(seconds: number | null) {
   return `${m}:${s.toString().padStart(2, '0')}`
 }
 
+/** Recipe line for non-xBloom methods. */
+function methodRecipeLine(b: ShareableBrew, method: BrewMethod): string {
+  const t = b.time_seconds
+  if (shapeOf(method) === 'espresso') {
+    const drink = b.drink_style || 'Espresso'
+    const head = isMilkDrink(b.drink_style) && b.milk_kind ? `${drink}, ${b.milk_kind}` : drink
+    const ratio = formatRatio(method, b.dose_g, b.yield_g)
+    const parts = [head]
+    parts.push(b.yield_g != null ? `${b.dose_g}g → ${b.yield_g}g${ratio ? ` (${ratio})` : ''}` : `${b.dose_g}g`)
+    if (t != null) parts.push(`${t}s`)
+    if (b.grind_setting) parts.push(b.grind_setting)
+    return parts.join(' · ')
+  }
+  const parts: string[] = [method, `${b.dose_g}g`]
+  if (b.water_ml != null) parts.push(`${b.water_ml}g`)
+  const ratio = formatRatio(method, b.dose_g, b.water_ml)
+  if (ratio) parts.push(ratio)
+  if (b.water_temp_c != null) parts.push(`${b.water_temp_c}°C`)
+  if (b.grind_setting) parts.push(b.grind_setting)
+  const ft = formatTime(t)
+  if (ft) parts.push(ft)
+  return parts.join(' · ')
+}
+
 export function formatBrewAsText(b: ShareableBrew, mode: 'universal' | 'xbloom') {
+  const method = methodOf(b)
+  if (method !== 'xBloom') {
+    const subtitle = [b.origin, b.roaster].filter(Boolean).join(' · ')
+    const lines = [
+      `☕ ${b.bean_name}${subtitle ? ` — ${subtitle}` : ''}`,
+      methodRecipeLine(b, method),
+      '★'.repeat(b.rating) + '☆'.repeat(5 - b.rating),
+    ]
+    if (b.notes) lines.push('', `"${b.notes}"`)
+    lines.push('', '— via Pour')
+    return lines.join('\n')
+  }
   const subtitle = [b.origin, b.roaster].filter(Boolean).join(' · ')
   const ratio =
     b.water_ml != null && b.dose_g > 0

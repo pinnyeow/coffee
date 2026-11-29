@@ -1,11 +1,60 @@
 import { z } from 'zod'
-import { BREW_METHODS } from '@/lib/methods'
+import { BREW_METHODS, DRINKS, MILK_KINDS, TASTES, shapeOf, isMilkDrink, type BrewMethod } from '@/lib/methods'
 
 const methodEnum = z.enum(BREW_METHODS)
+const blank = z.literal('').transform(() => undefined)
+
+/** Fields used by the non-xBloom methods. All optional at the form level. */
+const methodFields = {
+  yield_g: z.coerce.number().min(5, 'Yield must be 5–150 g').max(150, 'Yield must be 5–150 g').optional().or(blank),
+  grind_setting: z.string().max(40, 'Keep grind under 40 characters').optional().transform((v) => v?.trim() || undefined),
+  drink_style: z.enum(DRINKS).optional().or(blank),
+  milk_kind: z.enum(MILK_KINDS).optional().or(blank),
+  taste_balance: z.enum(TASTES).optional().or(blank),
+}
+
+type MethodShaped = {
+  brew_method?: BrewMethod
+  water_ml?: number
+  grind_xbloom?: number
+  rpm_xbloom?: number
+  water_temp_c?: number
+  yield_g?: number
+  grind_setting?: string
+  drink_style?: (typeof DRINKS)[number]
+  milk_kind?: (typeof MILK_KINDS)[number]
+  taste_balance?: (typeof TASTES)[number]
+}
+
+/** Espresso needs a yield. (No method = old form → no extra rules.) */
+function requireMethodFields(v: MethodShaped, ctx: z.RefinementCtx) {
+  if (v.brew_method && shapeOf(v.brew_method) === 'espresso' && v.yield_g == null) {
+    ctx.addIssue({ code: 'custom', path: ['yield_g'], message: 'Add the shot weight (yield)' })
+  }
+}
+
+/** Drop fields that don't belong to the brew's method, so nothing stray is saved. */
+function keepMethodFields<T extends MethodShaped>(v: T): T {
+  if (!v.brew_method) return v
+  const out = { ...v }
+  const shape = shapeOf(v.brew_method)
+  if (shape === 'xbloom') {
+    out.yield_g = out.grind_setting = out.drink_style = out.milk_kind = out.taste_balance = undefined
+  } else if (shape === 'filter') {
+    out.grind_xbloom = out.rpm_xbloom = out.yield_g = undefined
+    out.drink_style = out.milk_kind = undefined
+  } else {
+    out.water_ml = out.water_temp_c = out.grind_xbloom = out.rpm_xbloom = undefined
+    if (!isMilkDrink(out.drink_style)) out.milk_kind = undefined
+  }
+  return out
+}
 
 // Brew form validation. Kept out of the 'use server' actions file so it can be unit tested.
 
-export const UpdateBrewSchema = z.object({
+export const UpdateBrewSchema = z
+  .object({
+  ...methodFields,
   // Optional: an edit from an old form keeps the brew's existing method.
   brew_method: methodEnum.optional(),
   dose_g: z.coerce.number().positive().max(100),
@@ -24,9 +73,13 @@ export const UpdateBrewSchema = z.object({
     .union([z.literal('on'), z.literal('true'), z.literal('false'), z.literal('')])
     .optional()
     .transform((v) => v === 'on' || v === 'true'),
-})
+  })
+  .superRefine(requireMethodFields)
+  .transform(keepMethodFields)
 
-export const BrewInputSchema = z.object({
+export const BrewInputSchema = z
+  .object({
+  ...methodFields,
   // Old forms (open during a deploy) send no method → xBloom.
   brew_method: methodEnum.default('xBloom'),
   bean_name: z.string().min(1, 'Bean name required').max(120),
@@ -52,4 +105,6 @@ export const BrewInputSchema = z.object({
     .union([z.literal('on'), z.literal('true'), z.literal('false'), z.literal('')])
     .optional()
     .transform((v) => v === 'on' || v === 'true'),
-})
+  })
+  .superRefine(requireMethodFields)
+  .transform(keepMethodFields)
