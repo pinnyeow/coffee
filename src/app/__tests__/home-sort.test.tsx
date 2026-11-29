@@ -47,3 +47,14 @@ describe('Home sort switch', () => {
     expect(screen.getByRole('radio', { name: 'Recent' }).getAttribute('aria-checked')).toBe('true')
   })
 })
+
+describe('Home card for a bean brewed more than one way', () => {
+  it('shows "also …" under the recipe only when there are other methods', () => {
+    const two = { ...card('Guji', '2026-11-29T07:00:00Z'), method: 'Espresso' as const, recipeLabel: 'Best' as const, otherMethods: 'also xBloom',
+      recipe: { dose_g: 18, yield_g: 36, water_ml: null, grind_xbloom: null, water_temp_c: null, time_seconds: 28, created_at: '2026-11-29T07:00:00Z' } }
+    const one = card('Kenya', '2026-11-20T07:00:00Z')
+    render(<HomeMineView beanCards={[two, one]} unbrewedBookmarks={[]} />)
+    expect(screen.getAllByText('also xBloom')).toHaveLength(1)
+    expect(screen.getByText('Best espresso', { exact: false })).toBeTruthy()
+  })
+})

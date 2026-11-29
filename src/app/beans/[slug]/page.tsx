@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import {
+  pickRecipe,
   pickPrimaryRecipe,
   avgRating,
   brewsHaveUserRating,
@@ -12,7 +13,7 @@ import BookmarkToggle from './bookmark-toggle'
 import { beanTags } from '@/lib/bean-details'
 import { brewStats, recipeParts, recipeTitle } from '@/lib/brew-display'
 import { buildUseSettingsUrl } from '@/lib/use-settings-url'
-import { methodOf, TASTE_LABELS, type Taste } from '@/lib/methods'
+import { methodOf, methodCounts, selectMethod, brewsForMethod, TASTE_LABELS, type Taste } from '@/lib/methods'
 
 type BrewRow = BrewForPicker & {
   yield_g?: number | null
@@ -52,10 +53,13 @@ function prefillUrl(
 
 export default async function BeanDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ slug: string }>
+  searchParams: Promise<{ method?: string }>
 }) {
   const { slug } = await params
+  const { method: requestedMethod } = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/sign-in')
@@ -88,7 +92,14 @@ export default async function BeanDetailPage({
 
   type MyBrewRow = BrewRow & { visibility: string }
   const brews = (myBrewsData ?? []) as MyBrewRow[]
-  const recipe = pickPrimaryRecipe(brews)
+  // Beans brewed more than one way get a method switch (?method=); everything
+  // below (best recipe, average, friends, brew list) follows the selected method.
+  const methodList = methodCounts(brews)
+  const multiMethod = methodList.length > 1
+  const selected = selectMethod(brews, requestedMethod)
+  const recipe = selected
+    ? { ...pickRecipe(brewsForMethod(brews, selected))!, method: selected, methodBrews: brewsForMethod(brews, selected) }
+    : null
   const methodBrews = recipe?.methodBrews ?? brews
   const hasUserRating = brewsHaveUserRating(methodBrews)
   const avg = avgRating(methodBrews)
@@ -130,7 +141,10 @@ export default async function BeanDetailPage({
   const seen = new Set<string>()
   for (const fb of friendBrews) {
     if (!fb.user || seen.has(fb.user.id)) continue
-    const ofUser = friendBrews.filter((b) => b.user?.id === fb.user!.id)
+    const ofUser = friendBrews.filter(
+      (b) => b.user?.id === fb.user!.id && (!multiMethod || !selected || methodOf(b) === selected)
+    )
+    if (ofUser.length === 0) continue
     const r = pickPrimaryRecipe(ofUser)
     if (r) {
       friendRecipes.push({ user: fb.user, brew: r.brew as BrewRow, label: r.label })
@@ -190,6 +204,32 @@ export default async function BeanDetailPage({
           )}
         </div>
       </div>
+
+      {multiMethod && selected && (
+        <nav aria-label="Brew method" className="px-6 mt-4">
+          <div
+            className="grid gap-1.5"
+            style={{ gridTemplateColumns: `repeat(${methodList.length}, minmax(0, 1fr))` }}
+          >
+            {methodList.map(({ method: m, count }) => (
+              <Link
+                key={m}
+                href={`/beans/${bean.slug}?method=${encodeURIComponent(m)}`}
+                aria-current={m === selected ? 'page' : undefined}
+                replace
+                scroll={false}
+                className={`h-11 rounded-xl text-sm font-medium border flex items-center justify-center truncate px-2 ${
+                  m === selected
+                    ? 'bg-stone-900 text-white border-stone-900'
+                    : 'bg-white text-stone-700 border-stone-200 hover:border-stone-300'
+                }`}
+              >
+                {m} · {count}
+              </Link>
+            ))}
+          </div>
+        </nav>
+      )}
 
       {recipe && best && (
         <div className="px-6 mt-5">
@@ -290,7 +330,9 @@ export default async function BeanDetailPage({
 
       <section className="px-6 mt-6 pb-10">
         <div className="flex items-center justify-between mb-3">
-          <h2 className="font-medium text-stone-800">All brews</h2>
+          <h2 className="font-medium text-stone-800">
+            {multiMethod && selected ? `${selected} brews` : 'All brews'}
+          </h2>
           <Link
             href={
               `/log?bean=${encodeURIComponent(bean.name)}` +
@@ -300,7 +342,8 @@ export default async function BeanDetailPage({
                 ? `&country=${encodeURIComponent(bean.purchased_country)}`
                 : '') +
               (bean.purchased_city ? `&city=${encodeURIComponent(bean.purchased_city)}` : '') +
-              (bean.purchased_at ? `&shop=${encodeURIComponent(bean.purchased_at)}` : '')
+              (bean.purchased_at ? `&shop=${encodeURIComponent(bean.purchased_at)}` : '') +
+              (multiMethod && selected ? `&method=${encodeURIComponent(selected)}` : '')
             }
             className="text-xs text-stone-900 font-medium"
           >
@@ -315,7 +358,7 @@ export default async function BeanDetailPage({
         )}
 
         <div className="space-y-3">
-          {brews.map((b) => (
+          {(multiMethod ? methodBrews : brews).map((b) => (
             <Link
               key={b.id}
               href={`/brews/${b.id}`}

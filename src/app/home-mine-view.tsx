@@ -23,6 +23,8 @@ export type BeanCardData = {
   lastBrewAt: string
   /** Best single brew rating (Top rated tie-break). */
   maxRating: number
+  /** "also xBloom, V60" when the bean was brewed other ways too. */
+  otherMethods?: string | null
   method: BrewMethod
   recipe: {
     yield_g?: number | null
@@ -256,6 +258,9 @@ export default function HomeMineView({
                       </span>
                     ))}
                   </div>
+                  {card.otherMethods && (
+                    <div className="mt-1 text-xs text-stone-400">{card.otherMethods}</div>
+                  )}
                 </Link>
               )
             })}

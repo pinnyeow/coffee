@@ -175,7 +175,7 @@ export default function LogBrewForm({
 
   const [values, setValues] = useState<MethodValues>(() => {
     if (shapeOf(initialMethod) === 'xbloom') return xbloomValues(defaults)
-    if (defaults.brew_method) {
+    if (defaults.brew_method && defaults.dose_g) {
       // From a "Use these settings" link or "Log another shot"
       return {
         ...EMPTY_METHOD_VALUES,
@@ -270,7 +270,7 @@ export default function LogBrewForm({
       ? 'Same bean, dose, grind and drink as your last shot. Change the grind or time, then rate it.'
       : shapeOf(method) === 'xbloom'
       ? hint
-      : defaults.brew_method && !methodTouched
+      : defaults.brew_method && defaults.dose_g && !methodTouched
       ? hint
       : prefill
       ? prefillHint(method, bean, prefill, profiles)

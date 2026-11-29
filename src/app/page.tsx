@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { compareTopRated } from '@/lib/sort-cards'
+import { otherMethodsLabel } from '@/lib/methods'
 import { pickPrimaryRecipe, avgRating, type BrewForPicker } from '@/lib/recipe-picker'
 import HomeMineView, {
   type BeanCardData,
@@ -227,6 +228,7 @@ export default async function HomePage({
           hasUserRating: recipe.hasUserRating,
           recipeLabel: recipe.label,
           method: recipe.method,
+          otherMethods: otherMethodsLabel(brews, recipe.method),
           isBookmarked: bookmarkedIds.has(bean.id),
           recipe: {
             yield_g: recipe.brew.yield_g ?? null,

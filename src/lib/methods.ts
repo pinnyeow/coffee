@@ -321,3 +321,48 @@ export type ShotForm = {
 export function nextShotDefaults(saved: ShotForm): ShotForm {
   return { ...saved, taste_balance: null, rating: 4, notes: '' }
 }
+
+// ── Beans brewed more than one way ───────────────────────────────────────
+
+/** Each method used on a bean with its brew count, most recently used first. */
+export function methodCounts(brews: HasMethodAndTime[]): { method: BrewMethod; count: number }[] {
+  const latest = new Map<BrewMethod, number>()
+  const counts = new Map<BrewMethod, number>()
+  for (const b of brews) {
+    const m = methodOf(b)
+    counts.set(m, (counts.get(m) ?? 0) + 1)
+    latest.set(m, Math.max(latest.get(m) ?? 0, new Date(b.created_at).getTime()))
+  }
+  return [...counts.keys()]
+    .sort((a, b) => latest.get(b)! - latest.get(a)!)
+    .map((method) => ({ method, count: counts.get(method)! }))
+}
+
+/** Bean page method: the one asked for (if the bean has it), else the most recently used. */
+export function selectMethod(brews: HasMethodAndTime[], requested: string | undefined): BrewMethod | null {
+  const used = methodCounts(brews).map((x) => x.method)
+  if (requested && (used as string[]).includes(requested)) return requested as BrewMethod
+  return used[0] ?? null
+}
+
+/** "also xBloom, V60" under a Home card whose recipe is for `shown`. */
+export function otherMethodsLabel(brews: HasMethodAndTime[], shown: BrewMethod): string | null {
+  const others = methodCounts(brews).map((x) => x.method).filter((m) => m !== shown)
+  return others.length ? `also ${others.join(', ')}` : null
+}
+
+/**
+ * Which method the Log form opens on:
+ * an explicit ?method= → a recipe link without one (xBloom "Use these
+ * settings", exactly as before) → the bean's last method / default rule.
+ */
+export function initialLogMethod(
+  params: Record<string, string | undefined>,
+  recent: RecentBrew[],
+  now: Date
+): BrewMethod {
+  const m = params.method
+  if (m && (BREW_METHODS as readonly string[]).includes(m)) return m as BrewMethod
+  if (params.dose || params.grind) return 'xBloom'
+  return defaultMethod(recent, params.bean ?? '', now)
+}
