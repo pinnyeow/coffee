@@ -9,6 +9,7 @@ import {
   type BrewForPicker,
 } from '@/lib/recipe-picker'
 import BookmarkToggle from './bookmark-toggle'
+import { beanTags } from '@/lib/bean-details'
 import { brewStats, recipeParts, recipeTitle } from '@/lib/brew-display'
 import { buildUseSettingsUrl } from '@/lib/use-settings-url'
 import { methodOf, TASTE_LABELS, type Taste } from '@/lib/methods'
@@ -61,7 +62,7 @@ export default async function BeanDetailPage({
 
   const { data: bean } = await supabase
     .from('beans')
-    .select('id, name, roaster, origin, slug, purchased_country, purchased_city, purchased_at')
+    .select('id, name, roaster, origin, slug, purchased_country, purchased_city, purchased_at, roast_level, process')
     .eq('slug', slug)
     .maybeSingle()
 
@@ -164,7 +165,7 @@ export default async function BeanDetailPage({
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0 flex-1">
             <div className="text-xs text-stone-500">
-              {[bean.roaster, bean.origin].filter(Boolean).join(' · ') || ' '}
+              {[bean.roaster, bean.origin, ...beanTags(bean)].filter(Boolean).join(' · ') || ' '}
             </div>
             <h1 className="text-2xl font-semibold text-stone-900 mt-1">{bean.name}</h1>
           </div>

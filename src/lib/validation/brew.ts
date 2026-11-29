@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { ROASTS, PROCESSES } from '@/lib/bean-details'
 import { BREW_METHODS, DRINKS, MILK_KINDS, TASTES, shapeOf, isMilkDrink, type BrewMethod } from '@/lib/methods'
 
 const methodEnum = z.enum(BREW_METHODS)
@@ -88,6 +89,8 @@ export const BrewInputSchema = z
   purchased_country: z.string().max(80).optional().transform((v) => v?.trim() || null),
   purchased_city: z.string().max(80).optional().transform((v) => v?.trim() || null),
   purchased_at: z.string().max(120).optional().transform((v) => v?.trim() || null),
+  roast_level: z.enum(ROASTS).optional().or(blank),
+  process: z.enum(PROCESSES).optional().or(blank),
   dose_g: z.coerce.number().positive().max(100),
   water_ml: z.coerce.number().int().positive().max(2000).optional().or(z.literal('').transform(() => undefined)),
   grind_xbloom: z.coerce.number().min(1).max(100).optional().or(z.literal('').transform(() => undefined)),

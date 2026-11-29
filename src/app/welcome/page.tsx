@@ -82,7 +82,7 @@ export default function WelcomePage() {
             Pick your method and the form shows only the fields that matter: water and grind for pour over, dose, yield and drink for espresso. 30 seconds, one-handed, mid-brew. Your last brew or profile pre-fills the constants, so you only change what&apos;s different. Dialing in espresso? <b>Log another shot</b> keeps your bean, dose and grind.
           </Step>
           <Step n={2} title="Find the best settings for any bean">
-            Pour groups your brews by bean and surfaces the recipe that worked. No more scrolling through a notes app trying to remember &ldquo;what grind did I land on for this Ethiopian?&rdquo;
+            Pour groups your brews by bean (with its roast and process, like Medium · Washed) and surfaces the recipe that worked. No more scrolling through a notes app trying to remember &ldquo;what grind did I land on for this Ethiopian?&rdquo;
           </Step>
           <Step n={3} title="Share with friends">
             Friends see your dialed-in recipes; you see theirs. Tap &ldquo;Use these settings&rdquo; and your next brew starts pre-filled — even if your friend uses an xBloom and you have a V60. Pour translates the grind dial automatically.

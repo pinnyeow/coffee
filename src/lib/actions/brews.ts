@@ -147,7 +147,7 @@ export async function saveBrew(
 
   const { data: existingBean } = await supabase
     .from('beans')
-    .select('id, roaster, origin, purchased_country, purchased_city, purchased_at')
+    .select('id, roaster, origin, purchased_country, purchased_city, purchased_at, roast_level, process')
     .eq('slug', slug)
     .maybeSingle()
 
@@ -163,6 +163,8 @@ export async function saveBrew(
         purchased_country: input.purchased_country,
         purchased_city: input.purchased_city,
         purchased_at: input.purchased_at,
+        roast_level: input.roast_level ?? null,
+        process: input.process ?? null,
         created_by: user.id,
       })
       .select('id')
@@ -182,6 +184,8 @@ export async function saveBrew(
       updates.purchased_city = input.purchased_city
     if (input.purchased_at && !existingBean!.purchased_at)
       updates.purchased_at = input.purchased_at
+    if (input.roast_level && !existingBean!.roast_level) updates.roast_level = input.roast_level
+    if (input.process && !existingBean!.process) updates.process = input.process
     if (Object.keys(updates).length > 0) {
       await supabase.from('beans').update(updates).eq('id', beanId)
     }

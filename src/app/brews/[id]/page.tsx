@@ -20,7 +20,7 @@ export default async function BrewDetailPage({
   const { data: brew } = await supabase
     .from('brews')
     .select(
-      'id, user_id, brew_method, yield_g, grind_setting, drink_style, milk_kind, taste_balance, dose_g, water_ml, grind_xbloom, rpm_xbloom, water_temp_c, time_seconds, rating, notes, is_best, visibility, created_at, derived_from_brew_id, bean:beans(id, name, slug, roaster, origin), user:users(id, username, display_name)'
+      'id, user_id, brew_method, yield_g, grind_setting, drink_style, milk_kind, taste_balance, dose_g, water_ml, grind_xbloom, rpm_xbloom, water_temp_c, time_seconds, rating, notes, is_best, visibility, created_at, derived_from_brew_id, bean:beans(id, name, slug, roaster, origin, roast_level, process), user:users(id, username, display_name)'
     )
     .eq('id', id)
     .maybeSingle()
@@ -56,6 +56,8 @@ export default async function BrewDetailPage({
     slug: string
     roaster: string | null
     origin: string | null
+    roast_level: string | null
+    process: string | null
   } | null
 
   const backHref = bean ? `/beans/${bean.slug}` : '/'
@@ -108,6 +110,8 @@ export default async function BrewDetailPage({
               grind_setting: brew.grind_setting,
               drink_style: brew.drink_style,
               milk_kind: brew.milk_kind,
+              roast_level: bean?.roast_level ?? null,
+              process: bean?.process ?? null,
             }}
           />
         </div>
