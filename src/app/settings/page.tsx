@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import { POUR_OVER_METHODS, ESPRESSO_METHODS as ESPRESSO_METHOD_LIST } from '@/lib/methods'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import ProfileActions from './profile-actions'
@@ -19,8 +20,8 @@ type ProfileRow = {
   is_default: boolean
 }
 
-const POUR_METHODS = ['xBloom', 'V60', 'Chemex', 'AeroPress', 'French press', 'Cold brew']
-const ESPRESSO_METHODS = ['Espresso']
+const POUR_METHODS: string[] = POUR_OVER_METHODS
+const ESPRESSO_METHODS: string[] = ESPRESSO_METHOD_LIST
 
 function summarize(p: ProfileRow): string {
   const parts: string[] = []

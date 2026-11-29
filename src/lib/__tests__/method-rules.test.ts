@@ -303,3 +303,13 @@ describe('buildUseSettingsUrl', () => {
     })
   })
 })
+
+import { POUR_OVER_METHODS, ESPRESSO_METHODS } from '../methods'
+
+describe('Settings profile groups', () => {
+  it('pour over profiles never offer espresso; espresso is its own group', () => {
+    expect(POUR_OVER_METHODS).toEqual(['xBloom', 'V60', 'Chemex', 'AeroPress', 'French press', 'Cold brew'])
+    expect(POUR_OVER_METHODS).not.toContain('Espresso')
+    expect(ESPRESSO_METHODS).toEqual(['Espresso'])
+  })
+})

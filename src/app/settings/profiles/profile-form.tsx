@@ -3,6 +3,7 @@
 import { useActionState, useState } from 'react'
 import Link from 'next/link'
 import { createProfile, updateProfile, type ProfileFormState } from '@/lib/actions/profiles'
+import { POUR_OVER_METHODS } from '@/lib/methods'
 
 type Profile = {
   id?: string
@@ -18,7 +19,7 @@ type Profile = {
   grind_setting?: string | null
 }
 
-const POUR_METHODS = ['xBloom', 'V60', 'Chemex', 'AeroPress', 'French press', 'Cold brew']
+const POUR_METHODS: string[] = POUR_OVER_METHODS
 
 export default function ProfileForm({
   initial,
@@ -56,22 +57,23 @@ export default function ProfileForm({
         />
       </Field>
 
-      <Field label="Method" error={state.fieldErrors?.method}>
-        <select
-          name="method"
-          value={method}
-          onChange={(e) => setMethod(e.target.value)}
-          className="w-full bg-white rounded-xl py-3 px-4 border border-stone-300 text-sm"
-        >
-          <option>xBloom</option>
-          <option>V60</option>
-          <option>Chemex</option>
-          <option>AeroPress</option>
-          <option>French press</option>
-          <option>Cold brew</option>
-          <option>Espresso</option>
-        </select>
-      </Field>
+      {/* Pour over and espresso profiles live in separate Settings sections, so each only offers its own methods. */}
+      {initial.method === 'Espresso' ? (
+        <input type="hidden" name="method" value="Espresso" />
+      ) : (
+        <Field label="Method" error={state.fieldErrors?.method}>
+          <select
+            name="method"
+            value={method}
+            onChange={(e) => setMethod(e.target.value)}
+            className="w-full bg-white rounded-xl py-3 px-4 border border-stone-300 text-sm"
+          >
+            {POUR_METHODS.map((m) => (
+              <option key={m}>{m}</option>
+            ))}
+          </select>
+        </Field>
+      )}
 
       {isPour && (
         <div className="bg-white rounded-2xl p-4 border border-stone-200">

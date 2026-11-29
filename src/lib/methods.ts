@@ -18,6 +18,10 @@ export type BrewMethod = (typeof BREW_METHODS)[number]
 
 export const DEFAULT_METHOD: BrewMethod = 'xBloom'
 
+/** Settings groups: every method except espresso is a pour-over profile. */
+export const POUR_OVER_METHODS: BrewMethod[] = BREW_METHODS.filter((m) => m !== 'Espresso')
+export const ESPRESSO_METHODS: BrewMethod[] = ['Espresso']
+
 type HasMethod = { brew_method?: string | null }
 type HasMethodAndTime = HasMethod & { created_at: string }
 
