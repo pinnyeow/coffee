@@ -2,7 +2,8 @@ import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { compareTopRated } from '@/lib/sort-cards'
-import { pickPrimaryRecipe, avgRating, type BrewForPicker } from '@/lib/recipe-picker'
+import { otherMethodsLabel } from '@/lib/methods'
+import { pickBestMethodRecipe, avgRating, type BrewForPicker } from '@/lib/recipe-picker'
 import HomeMineView, {
   type BeanCardData,
   type UnbrewedBookmark,
@@ -112,7 +113,7 @@ export default async function HomePage({
     for (const [, group] of grouped) {
       const first = group[0]
       if (!first.bean || !first.user) continue
-      const recipe = pickPrimaryRecipe(group)!
+      const recipe = pickBestMethodRecipe(group)!
       const latestBrewAt = group.reduce(
         (max, b) =>
           new Date(b.created_at).getTime() > new Date(max).getTime() ? b.created_at : max,
@@ -212,7 +213,7 @@ export default async function HomePage({
 
     beanCards = Array.from(byBean.values())
       .map(({ bean, brews }) => {
-        const recipe = pickPrimaryRecipe(brews)!
+        const recipe = pickBestMethodRecipe(brews)!
         const methodBrews = recipe.methodBrews
         return {
           beanId: bean.id,
@@ -227,6 +228,7 @@ export default async function HomePage({
           hasUserRating: recipe.hasUserRating,
           recipeLabel: recipe.label,
           method: recipe.method,
+          otherMethods: otherMethodsLabel(brews, recipe.method),
           isBookmarked: bookmarkedIds.has(bean.id),
           recipe: {
             yield_g: recipe.brew.yield_g ?? null,

@@ -5,7 +5,7 @@ import LogBrewForm, { type ProfileOption } from './log-brew-form'
 import { buildLogDefaults } from '@/lib/log-defaults'
 import type { BeanDetails } from '@/lib/bean-details'
 import type { KnownBean } from './log-brew-form'
-import { BREW_METHODS, defaultMethod, type BrewMethod, type RecentBrew } from '@/lib/methods'
+import { initialLogMethod, type BrewMethod, type RecentBrew } from '@/lib/methods'
 
 export default async function LogBrewPage({
   searchParams,
@@ -74,13 +74,8 @@ export default async function LogBrewPage({
   }
 
   const now = new Date()
-  const urlMethod = (BREW_METHODS as readonly string[]).includes(defaults.brew_method)
-    ? (defaults.brew_method as BrewMethod)
-    : null
-  const fromLink = Boolean(pick('bean') || pick('dose') || pick('grind'))
-  // A link from an xBloom brew carries no method → xBloom, exactly as today.
-  const initialMethod: BrewMethod =
-    urlMethod ?? (fromLink ? 'xBloom' : defaultMethod(recentBrews, defaults.bean, now))
+  // ?method= → recipe link without one (xBloom, as before) → the bean's last method.
+  const initialMethod: BrewMethod = initialLogMethod(flatParams, recentBrews, now)
 
   return (
     <main className="max-w-md mx-auto min-h-screen bg-stone-50 border-x border-stone-200">
