@@ -101,3 +101,39 @@ describe('Log form: switching method', () => {
     expect((container.querySelector('input[name=rpm_xbloom]') as HTMLInputElement).value).toBe('80')
   })
 })
+
+describe('Log form: custom process', () => {
+  it('"Other" opens a text box; what you type is the process', () => {
+    const { container } = renderForm()
+    expect(screen.queryByLabelText('Other process')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Other' }))
+    const box = screen.getByLabelText('Other process') as HTMLInputElement
+    fireEvent.change(box, { target: { value: 'Carbonic maceration' } })
+    expect((container.querySelector('input[name=process]') as HTMLInputElement).value).toBe('Carbonic maceration')
+    expect(screen.getByText(/Carbonic maceration/, { selector: 'summary span span' })).toBeTruthy()
+  })
+
+  it('picking a preset closes Other; tapping Other again clears it', () => {
+    const { container } = renderForm()
+    fireEvent.click(screen.getByRole('button', { name: 'Other' }))
+    fireEvent.change(screen.getByLabelText('Other process'), { target: { value: 'Wet-hulled' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Honey' }))
+    expect(screen.queryByLabelText('Other process')).toBeNull()
+    expect((container.querySelector('input[name=process]') as HTMLInputElement).value).toBe('honey')
+    fireEvent.click(screen.getByRole('button', { name: 'Other' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Other' }))
+    expect((container.querySelector('input[name=process]') as HTMLInputElement).value).toBe('')
+  })
+
+  it('a known bean with a custom process shows it in the Other box', () => {
+    const r = render(
+      <LogBrewForm defaults={defaults} hint="" profiles={profiles} recentBrews={[]}
+        knownBeans={[{ name: 'Sumatra', process: 'Wet-hulled', roast_level: 'dark' }]}
+        initialMethod="xBloom" nowIso="2026-11-29T08:00:00Z" saved={false} />
+    )
+    const bean = r.container.querySelector('input[name=bean_name]') as HTMLInputElement
+    fireEvent.change(bean, { target: { value: 'Sumatra' } })
+    fireEvent.blur(bean)
+    expect((screen.getByLabelText('Other process') as HTMLInputElement).value).toBe('Wet-hulled')
+  })
+})

@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { ROASTS, PROCESSES } from '@/lib/bean-details'
+import { ROASTS, PROCESSES, PROCESS_MAX } from '@/lib/bean-details'
 import { BREW_METHODS, DRINKS, MILK_KINDS, TASTES, shapeOf, isMilkDrink, type BrewMethod } from '@/lib/methods'
 
 const methodEnum = z.enum(BREW_METHODS)
@@ -90,7 +90,18 @@ export const BrewInputSchema = z
   purchased_city: z.string().max(80).optional().transform((v) => v?.trim() || null),
   purchased_at: z.string().max(120).optional().transform((v) => v?.trim() || null),
   roast_level: z.enum(ROASTS).optional().or(blank),
-  process: z.enum(PROCESSES).optional().or(blank),
+  // A preset, or a custom process typed under "Other". Typed presets ("Natural") store as the preset.
+  process: z
+    .string()
+    .max(PROCESS_MAX + 10)
+    .optional()
+    .transform((v) => {
+      const t = v?.trim()
+      if (!t) return undefined
+      const preset = PROCESSES.find((p) => p === t.toLowerCase())
+      return preset ?? t
+    })
+    .refine((v) => v == null || v.length <= PROCESS_MAX, `Keep process under ${PROCESS_MAX} characters`),
   dose_g: z.coerce.number().positive().max(100),
   water_ml: z.coerce.number().int().positive().max(2000).optional().or(z.literal('').transform(() => undefined)),
   grind_xbloom: z.coerce.number().min(1).max(100).optional().or(z.literal('').transform(() => undefined)),

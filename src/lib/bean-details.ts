@@ -12,6 +12,14 @@ export const PROCESS_LABELS: Record<Process, string> = {
   anaerobic: 'Anaerobic',
 }
 
+/** Preset process, or a custom one typed under "Other" (e.g. "Carbonic maceration"). */
+export function isPresetProcess(p: string | null | undefined): p is Process {
+  return !!p && (PROCESSES as readonly string[]).includes(p)
+}
+
+/** Custom processes are free text up to this length (migration 011). */
+export const PROCESS_MAX = 40
+
 export type BeanDetails = {
   roast_level?: string | null
   process?: string | null
@@ -24,7 +32,7 @@ export type BeanDetails = {
 export function beanTags(b: BeanDetails): string[] {
   const out: string[] = []
   if (b.roast_level && b.roast_level in ROAST_LABELS) out.push(ROAST_LABELS[b.roast_level as Roast])
-  if (b.process && b.process in PROCESS_LABELS) out.push(PROCESS_LABELS[b.process as Process])
+  if (b.process) out.push(isPresetProcess(b.process) ? PROCESS_LABELS[b.process] : b.process)
   return out
 }
 

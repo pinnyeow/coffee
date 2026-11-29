@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { ROASTS, PROCESSES, ROAST_LABELS, PROCESS_LABELS, beanDetailsSummary, beanTags } from '../bean-details'
+import { ROASTS, PROCESSES, ROAST_LABELS, PROCESS_LABELS, beanDetailsSummary, beanTags, isPresetProcess } from '../bean-details'
 import { BrewInputSchema } from '../validation/brew'
 import { formatBrewAsText } from '../share'
 
@@ -17,6 +17,14 @@ describe('beanTags', () => {
     expect(beanTags({ roast_level: 'medium', process: 'washed' })).toEqual(['Medium', 'Washed'])
     expect(beanTags({ roast_level: null, process: 'natural' })).toEqual(['Natural'])
     expect(beanTags({})).toEqual([])
+  })
+  it('shows a custom process as typed', () => {
+    expect(beanTags({ roast_level: 'light', process: 'Carbonic maceration' })).toEqual(['Light', 'Carbonic maceration'])
+  })
+  it('knows which processes are presets', () => {
+    expect(isPresetProcess('washed')).toBe(true)
+    expect(isPresetProcess('Wet-hulled')).toBe(false)
+    expect(isPresetProcess('')).toBe(false)
   })
 })
 
@@ -43,9 +51,18 @@ describe('validation', () => {
     expect(r.data!.roast_level).toBeUndefined()
     expect(r.data!.process).toBeUndefined()
   })
-  it('accepts known values and rejects unknown ones', () => {
+  it('accepts preset roast and process values', () => {
     expect(BrewInputSchema.safeParse({ ...base, roast_level: 'light', process: 'anaerobic' }).data).toMatchObject({ roast_level: 'light', process: 'anaerobic' })
-    expect(BrewInputSchema.safeParse({ ...base, process: 'wet-hulled' }).success).toBe(false)
+  })
+  it('accepts a custom process (trimmed, up to 40 characters)', () => {
+    expect(BrewInputSchema.safeParse({ ...base, process: '  Wet-hulled ' }).data).toMatchObject({ process: 'Wet-hulled' })
+    expect(BrewInputSchema.safeParse({ ...base, process: 'x'.repeat(41) }).success).toBe(false)
+  })
+  it('a custom process that matches a preset is stored as the preset', () => {
+    expect(BrewInputSchema.safeParse({ ...base, process: 'Natural' }).data).toMatchObject({ process: 'natural' })
+  })
+  it('roast stays preset-only', () => {
+    expect(BrewInputSchema.safeParse({ ...base, roast_level: 'medium-light' }).success).toBe(false)
   })
 })
 

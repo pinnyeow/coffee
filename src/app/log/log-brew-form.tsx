@@ -10,6 +10,8 @@ import {
   PROCESSES,
   PROCESS_LABELS,
   beanDetailsSummary,
+  isPresetProcess,
+  PROCESS_MAX,
   type BeanDetails,
 } from '@/lib/bean-details'
 import {
@@ -140,6 +142,8 @@ export default function LogBrewForm({
     purchased_at: defaults.purchased_at,
   })
   const [detailsOpen, setDetailsOpen] = useState(false)
+  const [otherProcess, setOtherProcess] = useState(false)
+  const showOtherProcess = otherProcess || (!!details.process && !isPresetProcess(details.process))
   const setDetail = (k: keyof BeanDetails, v: string) => setDetails((d) => ({ ...d, [k]: v }))
 
   /** Known bean → fill its saved details; brand-new bean → open "Bean details". */
@@ -394,10 +398,37 @@ export default function LogBrewForm({
                   key={pr}
                   label={PROCESS_LABELS[pr]}
                   active={details.process === pr}
-                  onClick={() => setDetail('process', details.process === pr ? '' : pr)}
+                  onClick={() => {
+                    setOtherProcess(false)
+                    setDetail('process', details.process === pr ? '' : pr)
+                  }}
                 />
               ))}
+              <Chip
+                label="Other"
+                active={showOtherProcess}
+                onClick={() => {
+                  if (showOtherProcess) {
+                    setOtherProcess(false)
+                    setDetail('process', '')
+                  } else {
+                    setOtherProcess(true)
+                    if (isPresetProcess(details.process)) setDetail('process', '')
+                  }
+                }}
+              />
             </div>
+            {showOtherProcess && (
+              <input
+                aria-label="Other process"
+                autoFocus={otherProcess}
+                value={isPresetProcess(details.process) ? '' : details.process}
+                maxLength={PROCESS_MAX}
+                onChange={(e) => setDetail('process', e.target.value)}
+                placeholder="e.g. Carbonic maceration"
+                className="mt-2 w-full bg-white border-b border-stone-300 py-1 text-sm focus:outline-none"
+              />
+            )}
           </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Country">
