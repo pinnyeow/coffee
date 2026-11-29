@@ -1,7 +1,23 @@
 'use client'
 
-import { useActionState, useState } from 'react'
+import { useActionState, useMemo, useState } from 'react'
+import Link from 'next/link'
 import { saveBrew, type BrewFormState } from '@/lib/actions/brews'
+import {
+  MethodRow,
+  SettingsCard,
+  Field,
+  EMPTY_METHOD_VALUES,
+  type MethodValues,
+} from '@/components/method-fields'
+import {
+  defaultMethod,
+  prefillFor,
+  shapeOf,
+  type BrewMethod,
+  type RecentBrew,
+  type MethodPrefill,
+} from '@/lib/methods'
 
 const initialState: BrewFormState = {}
 
@@ -20,6 +36,11 @@ export type LogBrewDefaults = {
   time_str: string
   profile_id: string
   derived_from_brew_id: string
+  brew_method: string
+  yield_g: string
+  grind_setting: string
+  drink_style: string
+  milk_kind: string
 }
 
 export type ProfileOption = {
@@ -31,60 +52,212 @@ export type ProfileOption = {
   ratio: number | null
   rpm: number | null
   temp_c: number | null
+  grind_setting?: string | null
+  yield_g?: number | null
+  time_s?: number | null
   is_default: boolean
+}
+
+/** Today's xBloom starting values (from buildLogDefaults: URL → starred profile). */
+function xbloomValues(d: LogBrewDefaults): MethodValues {
+  return {
+    ...EMPTY_METHOD_VALUES,
+    dose_g: d.dose_g,
+    grind_xbloom: d.grind_xbloom,
+    rpm_xbloom: d.rpm_xbloom,
+    water_ml: d.water_ml,
+    water_temp_c: d.water_temp_c,
+    time_str: d.time_str,
+  }
+}
+
+function prefillValues(p: MethodPrefill): MethodValues {
+  return {
+    ...EMPTY_METHOD_VALUES,
+    dose_g: p.dose_g,
+    water_ml: p.water_ml,
+    water_temp_c: p.water_temp_c,
+    time_str: p.time_str,
+    yield_g: p.yield_g,
+    grind_setting: p.grind_setting,
+    drink_style: p.drink_style,
+    milk_kind: p.milk_kind,
+  }
+}
+
+function prefillHint(method: BrewMethod, bean: string, p: MethodPrefill, profiles: ProfileOption[]) {
+  if (p.source === 'bean') return `Prefilled from your last ${method} of ${bean}. Tweak any field before saving.`
+  if (p.source === 'method') return `Prefilled from your last ${method} brew. Tweak any field before saving.`
+  if (p.source === 'profile') {
+    const name = profiles.find((x) => x.id === p.profile_id)?.name
+    return `Prefilled from your profile: ${name}. Change profile or tweak fields below.`
+  }
+  return `First ${method} brew here. Fill in what you used.`
 }
 
 export default function LogBrewForm({
   defaults,
   hint,
   profiles,
+  recentBrews,
+  initialMethod,
+  nowIso,
+  saved,
 }: {
   defaults: LogBrewDefaults
   hint: string
   profiles: ProfileOption[]
+  recentBrews: RecentBrew[]
+  initialMethod: BrewMethod
+  nowIso: string
+  saved: boolean
 }) {
   const [state, formAction, pending] = useActionState(saveBrew, initialState)
   const [rating, setRating] = useState<number>(4)
+  const [bean, setBean] = useState(defaults.bean)
+  const [method, setMethod] = useState<BrewMethod>(initialMethod)
+  const [methodTouched, setMethodTouched] = useState(false)
+  const [fieldsTouched, setFieldsTouched] = useState(false)
+  const [showForm, setShowForm] = useState(!saved)
+  const fromLink = Boolean(defaults.bean || defaults.dose_g || defaults.grind_xbloom)
 
-  const [dose, setDose] = useState(defaults.dose_g)
-  const [grind, setGrind] = useState(defaults.grind_xbloom)
-  const [rpm, setRpm] = useState(defaults.rpm_xbloom)
-  const [water, setWater] = useState(defaults.water_ml)
-  const [temp, setTemp] = useState(defaults.water_temp_c)
-  const [profileId, setProfileId] = useState(defaults.profile_id)
+  const initialPrefill = useMemo(
+    () => (shapeOf(initialMethod) === 'xbloom' ? null : prefillFor(initialMethod, defaults.bean, recentBrews, profiles)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    []
+  )
+  const [prefill, setPrefill] = useState<MethodPrefill | null>(initialPrefill)
 
-  const selectedProfile = profiles.find((p) => p.id === profileId)
-  const sectionLabel = selectedProfile?.method
-    ? `${selectedProfile.method} settings`
-    : 'Brew settings'
-  const isXBloom = selectedProfile?.method === 'xBloom'
+  const [values, setValues] = useState<MethodValues>(() => {
+    if (shapeOf(initialMethod) === 'xbloom') return xbloomValues(defaults)
+    if (defaults.brew_method) {
+      // From a "Use these settings" link or "Log another shot"
+      return {
+        ...EMPTY_METHOD_VALUES,
+        dose_g: defaults.dose_g,
+        water_ml: defaults.water_ml,
+        water_temp_c: defaults.water_temp_c,
+        time_str: defaults.time_str,
+        yield_g: defaults.yield_g,
+        grind_setting: defaults.grind_setting,
+        drink_style: defaults.drink_style,
+        milk_kind: defaults.milk_kind,
+      }
+    }
+    return prefillValues(initialPrefill!)
+  })
+  const [profileId, setProfileId] = useState(
+    shapeOf(initialMethod) === 'xbloom' ? defaults.profile_id : initialPrefill?.profile_id ?? ''
+  )
+
+  const methodProfiles = profiles.filter((p) => p.method === method)
+
+  function set(field: keyof MethodValues, value: string) {
+    setFieldsTouched(true)
+    setValues((v) => ({ ...v, [field]: value }))
+  }
+
+  function loadMethod(m: BrewMethod, beanName: string) {
+    if (shapeOf(m) === 'xbloom') {
+      setPrefill(null)
+      setValues(xbloomValues(defaults))
+      setProfileId(defaults.profile_id)
+      return
+    }
+    const p = prefillFor(m, beanName, recentBrews, profiles)
+    setPrefill(p)
+    setValues(prefillValues(p))
+    setProfileId(p.profile_id)
+  }
+
+  function chooseMethod(m: BrewMethod) {
+    if (m === method) return
+    setMethodTouched(true)
+    const keepDose = fieldsTouched ? values.dose_g : null
+    setMethod(m)
+    loadMethod(m, bean)
+    if (keepDose) setValues((v) => ({ ...v, dose_g: keepDose }))
+  }
+
+  function onBeanBlur() {
+    if (fromLink) return
+    if (!methodTouched) {
+      const m = defaultMethod(recentBrews, bean, new Date(nowIso))
+      if (m !== method) {
+        setMethod(m)
+        if (!fieldsTouched) loadMethod(m, bean)
+        return
+      }
+    }
+    if (!fieldsTouched && shapeOf(method) !== 'xbloom') loadMethod(method, bean)
+  }
 
   function applyProfile(id: string) {
     setProfileId(id)
     if (!id) return
     const p = profiles.find((x) => x.id === id)
     if (!p) return
-    if (p.dose_g != null) setDose(String(p.dose_g))
-    if (p.grind != null) setGrind(String(p.grind))
-    if (p.rpm != null) setRpm(String(p.rpm))
-    if (p.temp_c != null) setTemp(String(p.temp_c))
-    if (p.dose_g != null && p.ratio != null) {
-      setWater(String(Math.round(p.dose_g * p.ratio)))
-    }
+    const shape = shapeOf(method)
+    setValues((v) => {
+      const next = { ...v }
+      if (p.dose_g != null) next.dose_g = String(p.dose_g)
+      if (shape === 'xbloom') {
+        if (p.grind != null) next.grind_xbloom = String(p.grind)
+        if (p.rpm != null) next.rpm_xbloom = String(p.rpm)
+      } else if (p.grind_setting) {
+        next.grind_setting = p.grind_setting
+      }
+      if (shape !== 'espresso' && p.temp_c != null) next.water_temp_c = String(p.temp_c)
+      if (shape === 'espresso') {
+        if (p.yield_g != null) next.yield_g = String(p.yield_g)
+        else if (p.dose_g != null && p.ratio != null) next.yield_g = String(Math.round(p.dose_g * p.ratio))
+        if (p.time_s != null) next.time_str = String(p.time_s)
+      } else if (p.dose_g != null && p.ratio != null) {
+        next.water_ml = String(Math.round(p.dose_g * p.ratio))
+      }
+      return next
+    })
   }
 
-  // Live-compute ratio for display
-  const doseNum = Number(dose)
-  const waterNum = Number(water)
-  const ratio =
-    doseNum > 0 && waterNum > 0 ? (waterNum / doseNum).toFixed(1) : null
+  const shownHint =
+    saved && !methodTouched
+      ? 'Same bean, dose, grind and drink as your last shot. Change the grind or time, then rate it.'
+      : shapeOf(method) === 'xbloom'
+      ? hint
+      : defaults.brew_method && !methodTouched
+      ? hint
+      : prefill
+      ? prefillHint(method, bean, prefill, profiles)
+      : ''
+
+  if (!showForm) {
+    return (
+      <div className="px-6 pb-16 space-y-4">
+        <div className="bg-white rounded-2xl border border-stone-200 p-6 text-center space-y-4">
+          <div className="text-lg font-semibold text-stone-900">✓ Saved</div>
+          <button
+            type="button"
+            onClick={() => setShowForm(true)}
+            className="w-full bg-stone-900 text-white rounded-2xl py-4 text-base font-medium"
+          >
+            Log another shot
+          </button>
+          <Link href="/" className="block text-sm text-stone-600">
+            Done
+          </Link>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <form action={formAction} className="px-6 pb-16 space-y-5">
-      {hint && (
+      <MethodRow method={method} onChange={chooseMethod} />
+
+      {shownHint && (
         <div className="rounded-xl px-3 py-2 text-xs bg-blue-50 text-blue-800 border border-blue-200 flex items-start gap-2">
           <span>✨</span>
-          <span>{hint}</span>
+          <span>{shownHint}</span>
         </div>
       )}
 
@@ -94,7 +267,7 @@ export default function LogBrewForm({
         </div>
       )}
 
-      {profiles.length > 0 && (
+      {methodProfiles.length > 0 && (
         <Field label="Profile">
           <select
             value={profileId}
@@ -102,9 +275,9 @@ export default function LogBrewForm({
             className="w-full bg-white rounded-xl py-3 px-4 border border-stone-300 text-sm"
           >
             <option value="">(no profile)</option>
-            {profiles.map((p) => (
+            {methodProfiles.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name} {p.is_default ? '★' : ''} · {p.method}
+                {p.name} {p.is_default ? '★' : ''}
               </option>
             ))}
           </select>
@@ -118,7 +291,9 @@ export default function LogBrewForm({
           name="bean_name"
           required
           autoFocus={!defaults.bean}
-          defaultValue={defaults.bean}
+          value={bean}
+          onChange={(e) => setBean(e.target.value)}
+          onBlur={onBeanBlur}
           placeholder="e.g., Torahebi Banana"
           className="w-full bg-white rounded-xl py-3 px-4 border border-stone-300 text-sm"
         />
@@ -180,86 +355,13 @@ export default function LogBrewForm({
         </div>
       </details>
 
-      <div className="bg-white rounded-2xl p-4 border border-stone-200">
-        <div className="text-xs text-stone-500 mb-3">{sectionLabel}</div>
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="Dose (g)" error={state.fieldErrors?.dose_g}>
-            <input
-              name="dose_g"
-              type="number"
-              step="0.1"
-              value={dose}
-              onChange={(e) => setDose(e.target.value)}
-              inputMode="decimal"
-              className="w-24 text-2xl font-semibold bg-transparent border-b border-stone-300 focus:outline-none"
-            />
-          </Field>
-          <Field label="Grind" error={state.fieldErrors?.grind_xbloom}>
-            <input
-              name="grind_xbloom"
-              type="number"
-              step="0.5"
-              value={grind}
-              onChange={(e) => setGrind(e.target.value)}
-              placeholder={isXBloom ? '55' : ''}
-              inputMode="decimal"
-              className="w-24 text-2xl font-semibold bg-transparent border-b border-stone-300 focus:outline-none"
-            />
-          </Field>
-          <Field label="Water (ml)" error={state.fieldErrors?.water_ml}>
-            <input
-              name="water_ml"
-              type="number"
-              value={water}
-              onChange={(e) => setWater(e.target.value)}
-              placeholder="225"
-              inputMode="numeric"
-              className="w-24 text-2xl font-semibold bg-transparent border-b border-stone-300 focus:outline-none"
-            />
-          </Field>
-          <Field label="Temp (°C)" error={state.fieldErrors?.water_temp_c}>
-            <input
-              name="water_temp_c"
-              type="number"
-              step="0.5"
-              value={temp}
-              onChange={(e) => setTemp(e.target.value)}
-              placeholder="92"
-              inputMode="decimal"
-              className="w-24 text-2xl font-semibold bg-transparent border-b border-stone-300 focus:outline-none"
-            />
-          </Field>
-          {isXBloom && (
-            <Field label="RPM" error={state.fieldErrors?.rpm_xbloom}>
-              <input
-                name="rpm_xbloom"
-                type="number"
-                value={rpm}
-                onChange={(e) => setRpm(e.target.value)}
-                placeholder="80"
-                inputMode="numeric"
-                className="w-24 text-2xl font-semibold bg-transparent border-b border-stone-300 focus:outline-none"
-              />
-            </Field>
-          )}
-          <Field label="Time">
-            <input
-              name="time_str"
-              defaultValue={defaults.time_str}
-              placeholder="3:14"
-              className="w-24 text-2xl font-semibold bg-transparent border-b border-stone-300 focus:outline-none"
-            />
-          </Field>
-          {ratio && (
-            <div>
-              <div className="text-[11px] uppercase tracking-wider text-stone-500 mb-1">
-                Ratio
-              </div>
-              <div className="text-2xl font-semibold text-stone-700">1:{ratio}</div>
-            </div>
-          )}
-        </div>
-      </div>
+      <SettingsCard
+        method={method}
+        v={values}
+        set={set}
+        errors={state.fieldErrors}
+        last={prefill?.last ?? null}
+      />
 
       <Field label={<span>Rating <span className="text-red-500 normal-case">*</span></span>} error={state.fieldErrors?.rating}>
         <input type="hidden" name="rating" value={rating} />
@@ -300,25 +402,5 @@ export default function LogBrewForm({
         {pending ? 'Saving…' : 'Save brew'}
       </button>
     </form>
-  )
-}
-
-function Field({
-  label,
-  error,
-  children,
-}: {
-  label: React.ReactNode
-  error?: string
-  children: React.ReactNode
-}) {
-  return (
-    <div>
-      <div className="text-[11px] uppercase tracking-wider text-stone-500 mb-1">
-        {label}
-      </div>
-      {children}
-      {error && <div className="text-xs text-red-600 mt-1">{error}</div>}
-    </div>
   )
 }

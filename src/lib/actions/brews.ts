@@ -3,9 +3,9 @@
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { UpdateBrewSchema, BrewInputSchema } from '@/lib/validation/brew'
-import { bestScope } from '@/lib/methods'
+import { bestScope, parseTimeForMethod, shapeOf } from '@/lib/methods'
 import { createClient } from '@/lib/supabase/server'
-import { slugify, parseTimeToSeconds } from '@/lib/slug'
+import { slugify } from '@/lib/slug'
 
 
 export async function updateBrew(
@@ -39,8 +39,6 @@ export async function updateBrew(
     return { error: 'Brew not found.' }
   }
 
-  const timeSeconds = input.time_str ? parseTimeToSeconds(input.time_str) : null
-
   // Clear other bests for this user + bean + method (never across methods)
   const scope = bestScope({
     userId: user.id,
@@ -48,6 +46,7 @@ export async function updateBrew(
     newMethod: input.brew_method,
     existingMethod: existing.brew_method,
   })
+  const timeSeconds = parseTimeForMethod(scope.brew_method, input.time_str)
   if (input.is_best) {
     await supabase
       .from('brews')
@@ -68,6 +67,11 @@ export async function updateBrew(
       rpm_xbloom: input.rpm_xbloom ?? null,
       water_temp_c: input.water_temp_c ?? null,
       time_seconds: timeSeconds,
+      yield_g: input.yield_g ?? null,
+      grind_setting: input.grind_setting ?? null,
+      drink_style: input.drink_style ?? null,
+      milk_kind: input.milk_kind ?? null,
+      taste_balance: input.taste_balance ?? null,
       rating: input.rating,
       // Once the user changes a placeholder rating, it's theirs and should show.
       rating_is_default: existing.rating_is_default && input.rating === existing.rating,
@@ -183,7 +187,7 @@ export async function saveBrew(
     }
   }
 
-  const timeSeconds = input.time_str ? parseTimeToSeconds(input.time_str) : null
+  const timeSeconds = parseTimeForMethod(input.brew_method, input.time_str)
 
   const { error: brewError } = await supabase.from('brews').insert({
     user_id: user.id,
@@ -195,6 +199,11 @@ export async function saveBrew(
     rpm_xbloom: input.rpm_xbloom ?? null,
     water_temp_c: input.water_temp_c ?? null,
     time_seconds: timeSeconds,
+    yield_g: input.yield_g ?? null,
+    grind_setting: input.grind_setting ?? null,
+    drink_style: input.drink_style ?? null,
+    milk_kind: input.milk_kind ?? null,
+    taste_balance: input.taste_balance ?? null,
     rating: input.rating,
     notes: input.notes,
     derived_from_brew_id: input.derived_from_brew_id ?? null,
@@ -206,5 +215,15 @@ export async function saveBrew(
   }
 
   revalidatePath('/')
+  if (shapeOf(input.brew_method) === 'espresso') {
+    // Dialing in: offer "Log another shot" with the same bean, dose, grind and drink.
+    const next = new URLSearchParams({ saved: '1', method: input.brew_method, bean: input.bean_name.trim(), dose: String(input.dose_g) })
+    if (input.yield_g != null) next.set('yield', String(input.yield_g))
+    if (input.grind_setting) next.set('grind_text', input.grind_setting)
+    if (timeSeconds != null) next.set('time', String(timeSeconds))
+    if (input.drink_style) next.set('drink', input.drink_style)
+    if (input.milk_kind) next.set('milk', input.milk_kind)
+    redirect(`/log?${next.toString()}`)
+  }
   redirect('/')
 }

@@ -12,6 +12,10 @@ import HomeFriendsView, {
 } from './home-friends-view'
 
 type BrewRow = BrewForPicker & {
+  yield_g?: number | null
+  grind_setting?: string | null
+  drink_style?: string | null
+  milk_kind?: string | null
   bean: {
     id: string
     name: string
@@ -58,7 +62,7 @@ export default async function HomePage({
   let brewsQuery = supabase
     .from('brews')
     .select(
-      'id, brew_method, dose_g, water_ml, grind_xbloom, water_temp_c, time_seconds, rating, rating_is_default, notes, is_best, created_at, bean:beans(id, name, slug, roaster, origin), user:users(id, username, display_name)'
+      'id, brew_method, yield_g, grind_setting, drink_style, milk_kind, dose_g, water_ml, grind_xbloom, water_temp_c, time_seconds, rating, rating_is_default, notes, is_best, created_at, bean:beans(id, name, slug, roaster, origin), user:users(id, username, display_name)'
     )
     .order('created_at', { ascending: false })
 
@@ -131,7 +135,12 @@ export default async function HomePage({
         hasExplicitStar: recipe.hasExplicitStar,
         hasRatingVariance: recipe.hasRatingVariance,
         recipeLabel: recipe.label,
+        method: recipe.method,
         recipe: {
+          yield_g: recipe.brew.yield_g ?? null,
+          grind_setting: recipe.brew.grind_setting ?? null,
+          drink_style: recipe.brew.drink_style ?? null,
+          milk_kind: recipe.brew.milk_kind ?? null,
           id: recipe.brew.id,
           dose_g: recipe.brew.dose_g,
           water_ml: recipe.brew.water_ml,
@@ -188,6 +197,10 @@ export default async function HomePage({
         rating: b.rating,
         rating_is_default: b.rating_is_default,
         brew_method: b.brew_method,
+        yield_g: b.yield_g,
+        grind_setting: b.grind_setting,
+        drink_style: b.drink_style,
+        milk_kind: b.milk_kind,
         notes: b.notes,
         is_best: b.is_best,
         created_at: b.created_at,
@@ -212,8 +225,13 @@ export default async function HomePage({
           hasRatingVariance: recipe.hasRatingVariance,
           hasUserRating: recipe.hasUserRating,
           recipeLabel: recipe.label,
+          method: recipe.method,
           isBookmarked: bookmarkedIds.has(bean.id),
           recipe: {
+            yield_g: recipe.brew.yield_g ?? null,
+            grind_setting: recipe.brew.grind_setting ?? null,
+            drink_style: recipe.brew.drink_style ?? null,
+            milk_kind: recipe.brew.milk_kind ?? null,
             dose_g: recipe.brew.dose_g,
             water_ml: recipe.brew.water_ml,
             grind_xbloom: recipe.brew.grind_xbloom,

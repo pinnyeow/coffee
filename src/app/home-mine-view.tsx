@@ -1,6 +1,9 @@
 'use client'
 
 import Link from 'next/link'
+import { recipeParts, recipeTitle } from '@/lib/brew-display'
+import type { BrewMethod } from '@/lib/methods'
+import { Chip } from '@/components/chip'
 import { useState, useMemo } from 'react'
 
 export type BeanCardData = {
@@ -15,7 +18,12 @@ export type BeanCardData = {
   hasRatingVariance: boolean
   hasUserRating: boolean
   recipeLabel: 'Best' | 'Latest'
+  method: BrewMethod
   recipe: {
+    yield_g?: number | null
+    grind_setting?: string | null
+    drink_style?: string | null
+    milk_kind?: string | null
     dose_g: number
     water_ml: number | null
     grind_xbloom: number | null
@@ -124,9 +132,9 @@ export default function HomeMineView({
 
       {/* Filter chips */}
       <div className="flex gap-2 mb-4">
-        <FilterChip label="All" active={filter === 'all'} onClick={() => setFilter('all')} />
-        <FilterChip label="★ Starred" active={filter === 'starred'} onClick={() => setFilter('starred')} />
-        <FilterChip
+        <Chip label="All" active={filter === 'all'} onClick={() => setFilter('all')} />
+        <Chip label="★ Starred" active={filter === 'starred'} onClick={() => setFilter('starred')} />
+        <Chip
           label="Want to try"
           active={filter === 'bookmarked'}
           onClick={() => setFilter('bookmarked')}
@@ -180,8 +188,6 @@ export default function HomeMineView({
             {visibleCards.map((card) => {
               const showStars = card.hasUserRating || card.hasExplicitStar
               const r = card.recipe
-              const ratio =
-                r.water_ml != null && r.dose_g > 0 ? (r.water_ml / r.dose_g).toFixed(1) : null
               return (
                 <Link
                   key={card.beanId}
@@ -208,15 +214,15 @@ export default function HomeMineView({
                     )}
                   </div>
                   <div className="mt-3 text-[10px] uppercase tracking-wider text-stone-500">
-                    {card.recipeLabel} recipe
+                    {recipeTitle(card.recipeLabel, card.method)}
                   </div>
                   <div className="mt-1 flex gap-2 text-sm text-stone-800 flex-wrap">
-                    <span>{r.dose_g}g</span>
-                    {r.water_ml != null && <><span className="text-stone-300">·</span><span>{r.water_ml}ml</span></>}
-                    {ratio && <><span className="text-stone-300">·</span><span>1:{ratio}</span></>}
-                    {r.water_temp_c != null && <><span className="text-stone-300">·</span><span>{r.water_temp_c}°C</span></>}
-                    {r.grind_xbloom != null && <><span className="text-stone-300">·</span><span>grind {r.grind_xbloom}</span></>}
-                    {r.time_seconds != null && <><span className="text-stone-300">·</span><span className="font-medium">{formatTime(r.time_seconds)}</span></>}
+                    {recipeParts(r).map((part, k) => (
+                      <span key={k} className="contents">
+                        {k > 0 && <span className="text-stone-300">·</span>}
+                        <span className={part.strong ? 'font-medium' : undefined}>{part.text}</span>
+                      </span>
+                    ))}
                   </div>
                 </Link>
               )
@@ -237,29 +243,5 @@ export default function HomeMineView({
         </div>
       )}
     </>
-  )
-}
-
-function FilterChip({
-  label,
-  active,
-  onClick,
-}: {
-  label: string
-  active: boolean
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`text-xs font-medium rounded-full px-3 py-1.5 border ${
-        active
-          ? 'bg-stone-900 text-white border-stone-900'
-          : 'bg-white text-stone-700 border-stone-200 hover:border-stone-300'
-      }`}
-    >
-      {label}
-    </button>
   )
 }

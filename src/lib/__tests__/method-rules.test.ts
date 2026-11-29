@@ -156,6 +156,11 @@ describe('prefillFor (new methods only; xBloom keeps buildLogDefaults)', () => {
     expect(p).toMatchObject({ source: 'profile', dose_g: '15', water_ml: '240', grind_setting: 'Comandante 22', water_temp_c: '93' })
   })
 
+  it('an espresso profile fills its own yield and time', () => {
+    const esp = [{ id: 'pe', name: 'Cortado 1:2', method: 'Espresso', dose_g: 18, grind: null, grind_setting: 'Niche 14', ratio: null, rpm: null, temp_c: 93, yield_g: 36, time_s: 28, is_default: true }]
+    expect(prefillFor('Espresso', 'New bean', [], esp)).toMatchObject({ source: 'profile', dose_g: '18', yield_g: '36', time_str: '28', grind_setting: 'Niche 14', water_temp_c: '' })
+  })
+
   it('else empty', () => {
     expect(prefillFor('Chemex', 'x', [], profiles)).toMatchObject({ source: 'none', dose_g: '', grind_setting: '' })
   })

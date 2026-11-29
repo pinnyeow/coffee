@@ -4,7 +4,7 @@ import type { Metadata } from 'next'
 export const metadata: Metadata = {
   title: 'Pour — A coffee journal that gets better with friends',
   description:
-    'Built for pour-over home brewers (espresso coming). Find the recipe that worked. Share it with friends — even if their gear is different.',
+    'Built for home brewers dialing in pour over and espresso. Find the recipe that worked. Share it with friends — even if their gear is different.',
 }
 
 export default function WelcomePage() {
@@ -21,12 +21,12 @@ export default function WelcomePage() {
           A coffee journal that gets better with&nbsp;friends.
         </h1>
         <p className="mt-6 text-lg text-stone-700 max-w-2xl leading-relaxed">
-          Built for home brewers dialing in pour-over — espresso coming. Find the recipe that worked, faster. Share it with friends — even if their gear is different from yours.
+          Built for home brewers dialing in pour over and espresso. Find the recipe that worked, faster. Share it with friends — even if their gear is different from yours.
         </p>
 
         <div className="mt-8 flex flex-wrap gap-2">
           <Pill className="bg-stone-200 text-stone-800">xBloom · V60 · Chemex · AeroPress</Pill>
-          <Pill className="bg-stone-200 text-stone-800">Espresso (coming)</Pill>
+          <Pill className="bg-stone-200 text-stone-800">Espresso · French press · Cold brew</Pill>
           <Pill className="bg-amber-200 text-amber-900">Friends-first</Pill>
         </div>
 
@@ -79,7 +79,7 @@ export default function WelcomePage() {
 
         <div className="mt-8 space-y-6">
           <Step n={1} title="Log fast">
-            Supports xBloom, V60, Chemex, and AeroPress today (espresso coming). 30 seconds, one-handed, mid-brew. Profile defaults pre-fill the constants — you only change what&apos;s different from last time.
+            Pick your method and the form shows only the fields that matter: water and grind for pour over, dose, yield and drink for espresso. 30 seconds, one-handed, mid-brew. Your last brew or profile pre-fills the constants, so you only change what&apos;s different. Dialing in espresso? <b>Log another shot</b> keeps your bean, dose and grind.
           </Step>
           <Step n={2} title="Find the best settings for any bean">
             Pour groups your brews by bean and surfaces the recipe that worked. No more scrolling through a notes app trying to remember &ldquo;what grind did I land on for this Ethiopian?&rdquo;
@@ -109,6 +109,9 @@ export default function WelcomePage() {
             </div>
             <p className="mt-3">
               Star it as default. Now every new brew starts pre-filled. The fields you touch most often (dose, grind, time) take 5 seconds.
+            </p>
+            <p className="mt-3">
+              Brew espresso too? Add one under Espresso profiles, e.g. <Code>18g → 36g · 28s · Niche 14</Code>. Each method keeps its own starred default.
             </p>
           </Phase>
           <Phase label="Step 3 · 30 seconds" title="Log your first brew">
@@ -218,13 +221,13 @@ export default function WelcomePage() {
 
         <div className="mt-8 space-y-3">
           <Faq q="Do I need an xBloom?">
-            No — Pour now supports xBloom, V60, Chemex, and AeroPress. French press, cold brew, and espresso are still on the roadmap. Friends on other gear can still receive your shared recipes (grind auto-translates to Medium / Medium-fine etc.).
+            No. Pour supports xBloom, V60, Chemex, AeroPress, French press, cold brew and espresso. Friends on other gear can still receive your shared recipes (xBloom grind auto-translates to Medium / Medium-fine etc.).
           </Faq>
           <Faq q="Will my brews or notes be public?">
             No public feed exists. Brews default to friends-visible — only friends you&apos;ve explicitly added see them. Each brew has a 🔒 Private toggle if you want to keep one to yourself.
           </Faq>
           <Faq q="What about a friend who doesn't use Pour?">
-            Tap Share on any brew. <b>Universal mode</b> outputs <Code>15g · 255ml · 1:17 · 92°C · Medium grind · 3:14</Code> — works anywhere. <b>xBloom mode</b> gives exact dial numbers for other xBloom users. Copy as text, paste in iMessage / WhatsApp.
+            Tap Share on any brew. <b>Universal mode</b> outputs <Code>15g · 255ml · 1:17.0 · 92°C · Medium grind · 3:14</Code> — works anywhere. <b>xBloom mode</b> gives exact dial numbers for other xBloom users. Espresso shares as <Code>Cortado · 18g → 36g (1:2) · 28s · Niche 14</Code>. Copy as text, paste in iMessage / WhatsApp.
           </Faq>
           <Faq q="What if I forget my password?">
             There isn&apos;t one. Each sign-in is a fresh 6-digit code emailed to you — type it in to get back in.

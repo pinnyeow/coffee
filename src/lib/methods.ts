@@ -189,6 +189,8 @@ export type ProfileLike = {
   ratio: number | null
   rpm: number | null
   temp_c: number | null
+  yield_g?: number | null
+  time_s?: number | null
   is_default: boolean
 }
 
@@ -284,8 +286,8 @@ export function prefillFor(
       dose_g: str(p.dose_g),
       water_ml: shape === 'espresso' ? '' : out,
       water_temp_c: shape === 'espresso' ? '' : str(p.temp_c),
-      time_str: '',
-      yield_g: shape === 'espresso' ? out : '',
+      time_str: fmtTime(p.time_s ?? null),
+      yield_g: shape === 'espresso' ? (p.yield_g != null ? str(p.yield_g) : out) : '',
       grind_setting: p.grind_setting ?? '',
       drink_style: '',
       milk_kind: '',

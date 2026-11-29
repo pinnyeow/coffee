@@ -19,7 +19,7 @@ type ProfileRow = {
   is_default: boolean
 }
 
-const POUR_METHODS = ['xBloom', 'V60', 'Chemex', 'AeroPress']
+const POUR_METHODS = ['xBloom', 'V60', 'Chemex', 'AeroPress', 'French press', 'Cold brew']
 const ESPRESSO_METHODS = ['Espresso']
 
 function summarize(p: ProfileRow): string {
@@ -91,7 +91,7 @@ export default async function SettingsPage() {
 
   const { data: profilesData } = await supabase
     .from('profiles')
-    .select('id, name, method, dose_g, grind, ratio, rpm, temp_c, time_s, yield_g, is_default')
+    .select('id, name, method, dose_g, grind, ratio, rpm, temp_c, time_s, yield_g, grind_setting, is_default')
     .eq('user_id', user.id)
     .order('is_default', { ascending: false })
     .order('name')
