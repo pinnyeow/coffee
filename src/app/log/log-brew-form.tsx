@@ -3,6 +3,17 @@
 import { useActionState, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { saveBrew, type BrewFormState } from '@/lib/actions/brews'
+import { Chip } from '@/components/chip'
+import {
+  ROASTS,
+  ROAST_LABELS,
+  PROCESSES,
+  PROCESS_LABELS,
+  beanDetailsSummary,
+  isPresetProcess,
+  PROCESS_MAX,
+  type BeanDetails,
+} from '@/lib/bean-details'
 import {
   MethodRow,
   SettingsCard,
@@ -42,6 +53,8 @@ export type LogBrewDefaults = {
   drink_style: string
   milk_kind: string
 }
+
+export type KnownBean = { name: string } & BeanDetails
 
 export type ProfileOption = {
   id: string
@@ -100,6 +113,7 @@ export default function LogBrewForm({
   hint,
   profiles,
   recentBrews,
+  knownBeans = [],
   initialMethod,
   nowIso,
   saved,
@@ -108,6 +122,7 @@ export default function LogBrewForm({
   hint: string
   profiles: ProfileOption[]
   recentBrews: RecentBrew[]
+  knownBeans?: KnownBean[]
   initialMethod: BrewMethod
   nowIso: string
   saved: boolean
@@ -119,6 +134,36 @@ export default function LogBrewForm({
   const [methodTouched, setMethodTouched] = useState(false)
   const [fieldsTouched, setFieldsTouched] = useState(false)
   const [showForm, setShowForm] = useState(!saved)
+  const [details, setDetails] = useState<Record<keyof BeanDetails, string>>({
+    roast_level: '',
+    process: '',
+    purchased_country: defaults.purchased_country,
+    purchased_city: defaults.purchased_city,
+    purchased_at: defaults.purchased_at,
+  })
+  const [detailsOpen, setDetailsOpen] = useState(false)
+  const [otherProcess, setOtherProcess] = useState(false)
+  const showOtherProcess = otherProcess || (!!details.process && !isPresetProcess(details.process))
+  const setDetail = (k: keyof BeanDetails, v: string) => setDetails((d) => ({ ...d, [k]: v }))
+
+  /** Known bean → fill its saved details; brand-new bean → open "Bean details". */
+  function syncBeanDetails(name: string) {
+    const key = name.trim().toLowerCase().replace(/\s+/g, ' ')
+    if (!key) return
+    const known = knownBeans.find((b) => b.name.trim().toLowerCase().replace(/\s+/g, ' ') === key)
+    if (known) {
+      setDetails({
+        roast_level: known.roast_level ?? '',
+        process: known.process ?? '',
+        purchased_country: known.purchased_country ?? '',
+        purchased_city: known.purchased_city ?? '',
+        purchased_at: known.purchased_at ?? '',
+      })
+      setDetailsOpen(false)
+    } else {
+      setDetailsOpen(true)
+    }
+  }
   const fromLink = Boolean(defaults.bean || defaults.dose_g || defaults.grind_xbloom)
 
   const initialPrefill = useMemo(
@@ -180,6 +225,7 @@ export default function LogBrewForm({
   }
 
   function onBeanBlur() {
+    syncBeanDetails(bean)
     if (fromLink) return
     if (!methodTouched) {
       const m = defaultMethod(recentBrews, bean, new Date(nowIso))
@@ -318,39 +364,102 @@ export default function LogBrewForm({
         </Field>
       </div>
 
-      <details className="bg-white rounded-2xl border border-stone-200">
-        <summary className="px-4 py-3 text-xs text-stone-600 cursor-pointer list-none flex items-center justify-between">
-          <span>
-            Bought in <span className="text-stone-400 normal-case">— optional, remembered per bean</span>
+      <details
+        open={detailsOpen}
+        onToggle={(e) => setDetailsOpen((e.currentTarget as HTMLDetailsElement).open)}
+        className="bg-white rounded-2xl border border-stone-200"
+      >
+        <summary className="px-4 py-3 text-xs text-stone-600 cursor-pointer list-none flex items-center justify-between gap-3">
+          <span className="min-w-0 truncate">
+            Bean details{' '}
+            <span className="text-stone-400 normal-case">· {beanDetailsSummary(details)}</span>
           </span>
           <span className="text-stone-400">▾</span>
         </summary>
-        <div className="px-4 pb-4 grid grid-cols-2 gap-3">
-          <Field label="Country">
-            <input
-              name="purchased_country"
-              defaultValue={defaults.purchased_country}
-              placeholder="Japan"
-              className="w-full bg-white border-b border-stone-300 py-1 text-sm focus:outline-none"
-            />
+        <div className="px-4 pb-4 space-y-4">
+          <Field label={<span>Roast <span className="text-stone-400 normal-case">optional</span></span>}>
+            <input type="hidden" name="roast_level" value={details.roast_level} />
+            <div className="flex flex-wrap gap-1.5">
+              {ROASTS.map((r) => (
+                <Chip
+                  key={r}
+                  label={ROAST_LABELS[r]}
+                  active={details.roast_level === r}
+                  onClick={() => setDetail('roast_level', details.roast_level === r ? '' : r)}
+                />
+              ))}
+            </div>
           </Field>
-          <Field label="City">
-            <input
-              name="purchased_city"
-              defaultValue={defaults.purchased_city}
-              placeholder="Tokyo"
-              className="w-full bg-white border-b border-stone-300 py-1 text-sm focus:outline-none"
-            />
-          </Field>
-          <div className="col-span-2">
-            <Field label="Shop / Cafe">
+          <Field label={<span>Process <span className="text-stone-400 normal-case">optional</span></span>}>
+            <input type="hidden" name="process" value={details.process} />
+            <div className="flex flex-wrap gap-1.5">
+              {PROCESSES.map((pr) => (
+                <Chip
+                  key={pr}
+                  label={PROCESS_LABELS[pr]}
+                  active={details.process === pr}
+                  onClick={() => {
+                    setOtherProcess(false)
+                    setDetail('process', details.process === pr ? '' : pr)
+                  }}
+                />
+              ))}
+              <Chip
+                label="Other"
+                active={showOtherProcess}
+                onClick={() => {
+                  if (showOtherProcess) {
+                    setOtherProcess(false)
+                    setDetail('process', '')
+                  } else {
+                    setOtherProcess(true)
+                    if (isPresetProcess(details.process)) setDetail('process', '')
+                  }
+                }}
+              />
+            </div>
+            {showOtherProcess && (
               <input
-                name="purchased_at"
-                defaultValue={defaults.purchased_at}
-                placeholder="Torahebi"
+                aria-label="Other process"
+                autoFocus={otherProcess}
+                value={isPresetProcess(details.process) ? '' : details.process}
+                maxLength={PROCESS_MAX}
+                onChange={(e) => setDetail('process', e.target.value)}
+                placeholder="e.g. Carbonic maceration"
+                className="mt-2 w-full bg-white border-b border-stone-300 py-1 text-sm focus:outline-none"
+              />
+            )}
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            <Field label="Country">
+              <input
+                name="purchased_country"
+                value={details.purchased_country}
+                onChange={(e) => setDetail('purchased_country', e.target.value)}
+                placeholder="Japan"
                 className="w-full bg-white border-b border-stone-300 py-1 text-sm focus:outline-none"
               />
             </Field>
+            <Field label="City">
+              <input
+                name="purchased_city"
+                value={details.purchased_city}
+                onChange={(e) => setDetail('purchased_city', e.target.value)}
+                placeholder="Tokyo"
+                className="w-full bg-white border-b border-stone-300 py-1 text-sm focus:outline-none"
+              />
+            </Field>
+            <div className="col-span-2">
+              <Field label="Shop / Cafe">
+                <input
+                  name="purchased_at"
+                  value={details.purchased_at}
+                  onChange={(e) => setDetail('purchased_at', e.target.value)}
+                  placeholder="Torahebi"
+                  className="w-full bg-white border-b border-stone-300 py-1 text-sm focus:outline-none"
+                />
+              </Field>
+            </div>
           </div>
         </div>
       </details>

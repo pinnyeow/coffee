@@ -3,6 +3,8 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import LogBrewForm, { type ProfileOption } from './log-brew-form'
 import { buildLogDefaults } from '@/lib/log-defaults'
+import type { BeanDetails } from '@/lib/bean-details'
+import type { KnownBean } from './log-brew-form'
 import { BREW_METHODS, defaultMethod, type BrewMethod, type RecentBrew } from '@/lib/methods'
 
 export default async function LogBrewPage({
@@ -54,14 +56,22 @@ export default async function LogBrewPage({
   const { data: recentData } = await supabase
     .from('brews')
     .select(
-      'brew_method, created_at, dose_g, water_ml, grind_xbloom, rpm_xbloom, water_temp_c, time_seconds, yield_g, grind_setting, drink_style, milk_kind, taste_balance, rating, bean:beans(name)'
+      'brew_method, created_at, dose_g, water_ml, grind_xbloom, rpm_xbloom, water_temp_c, time_seconds, yield_g, grind_setting, drink_style, milk_kind, taste_balance, rating, bean:beans(name, roast_level, process, purchased_country, purchased_city, purchased_at)'
     )
     .eq('user_id', user.id)
     .order('created_at', { ascending: false })
     .limit(200)
-  const recentBrews: RecentBrew[] = ((recentData ?? []) as unknown as (Omit<RecentBrew, 'bean_name'> & {
-    bean: { name: string } | null
-  })[]).map(({ bean, ...b }) => ({ ...b, bean_name: bean?.name ?? '' }))
+  type BeanJoin = { name: string } & BeanDetails
+  const rows = (recentData ?? []) as unknown as (Omit<RecentBrew, 'bean_name'> & { bean: BeanJoin | null })[]
+  const recentBrews: RecentBrew[] = rows.map(({ bean, ...b }) => ({ ...b, bean_name: bean?.name ?? '' }))
+  // Details of beans you've logged, so "Bean details" fills in when you pick one again.
+  const knownBeans: KnownBean[] = []
+  const seenBeans = new Set<string>()
+  for (const r of rows) {
+    if (!r.bean || seenBeans.has(r.bean.name)) continue
+    seenBeans.add(r.bean.name)
+    knownBeans.push(r.bean)
+  }
 
   const now = new Date()
   const urlMethod = (BREW_METHODS as readonly string[]).includes(defaults.brew_method)
@@ -85,6 +95,7 @@ export default async function LogBrewPage({
         hint={hint}
         profiles={profiles}
         recentBrews={recentBrews}
+        knownBeans={knownBeans}
         initialMethod={initialMethod}
         nowIso={now.toISOString()}
         saved={pick('saved') === '1'}

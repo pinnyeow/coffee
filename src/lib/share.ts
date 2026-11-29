@@ -1,3 +1,4 @@
+import { beanTags } from './bean-details'
 import { methodOf, shapeOf, formatRatio, isMilkDrink, type BrewMethod } from './methods'
 
 export function xbloomGrindToDescription(g: number | null): string | null {
@@ -26,6 +27,8 @@ export type ShareableBrew = {
   grind_setting?: string | null
   drink_style?: string | null
   milk_kind?: string | null
+  roast_level?: string | null
+  process?: string | null
 }
 
 function formatTime(seconds: number | null) {
@@ -62,7 +65,7 @@ function methodRecipeLine(b: ShareableBrew, method: BrewMethod): string {
 export function formatBrewAsText(b: ShareableBrew, mode: 'universal' | 'xbloom') {
   const method = methodOf(b)
   if (method !== 'xBloom') {
-    const subtitle = [b.origin, b.roaster].filter(Boolean).join(' · ')
+    const subtitle = [b.origin, b.roaster, ...beanTags(b)].filter(Boolean).join(' · ')
     const lines = [
       `☕ ${b.bean_name}${subtitle ? ` — ${subtitle}` : ''}`,
       methodRecipeLine(b, method),
@@ -72,7 +75,7 @@ export function formatBrewAsText(b: ShareableBrew, mode: 'universal' | 'xbloom')
     lines.push('', '— via Pour')
     return lines.join('\n')
   }
-  const subtitle = [b.origin, b.roaster].filter(Boolean).join(' · ')
+  const subtitle = [b.origin, b.roaster, ...beanTags(b)].filter(Boolean).join(' · ')
   const ratio =
     b.water_ml != null && b.dose_g > 0
       ? `1:${(b.water_ml / b.dose_g).toFixed(1)}`

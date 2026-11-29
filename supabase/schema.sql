@@ -53,7 +53,7 @@ create table if not exists public.beans (
   roaster text,
   origin text,
   roast_level text check (roast_level in ('light','medium','dark')),
-  process text check (process in ('washed','natural','honey','anaerobic')),
+  process text check (process is null or char_length(process) <= 40),  -- preset (washed/natural/honey/anaerobic) or custom
   created_by uuid references public.users(id) on delete set null,
   created_at timestamptz not null default now()
 );
