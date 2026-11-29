@@ -21,6 +21,8 @@ export type BeanCardData = {
   recipeLabel: 'Best' | 'Latest'
   /** Most recent brew of this bean (any method). */
   lastBrewAt: string
+  /** Best single brew rating (Top rated tie-break). */
+  maxRating: number
   method: BrewMethod
   recipe: {
     yield_g?: number | null

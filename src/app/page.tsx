@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { compareTopRated } from '@/lib/sort-cards'
 import { pickPrimaryRecipe, avgRating, type BrewForPicker } from '@/lib/recipe-picker'
 import HomeMineView, {
   type BeanCardData,
@@ -245,15 +246,13 @@ export default async function HomePage({
           ),
         }
       })
-      .sort((a, b) => {
-        if (b._maxRating !== a._maxRating) return b._maxRating - a._maxRating
-        return b._latestTs - a._latestTs
-      })
-      .map(({ _maxRating, _latestTs, ...rest }) => {
-        void _maxRating
+      .map(({ _maxRating, _latestTs, ...rest }) => ({
+        ...rest,
+        maxRating: _maxRating,
         // When this bean was last brewed (any method), for the "Recent" sort
-        return { ...rest, lastBrewAt: new Date(_latestTs).toISOString() }
-      })
+        lastBrewAt: new Date(_latestTs).toISOString(),
+      }))
+      .sort(compareTopRated)
   }
 
   return (

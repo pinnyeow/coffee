@@ -20,19 +20,19 @@ afterEach(() => {
   store.clear()
 })
 
-const card = (name: string, lastBrewAt: string): BeanCardData => ({
-  beanId: name, name, slug: name.toLowerCase(), roaster: null, origin: null, brewCount: 1, avgRating: 4,
-  hasExplicitStar: false, hasRatingVariance: false, hasUserRating: true, recipeLabel: 'Latest', lastBrewAt,
+const card = (name: string, lastBrewAt: string, avgRating = 4): BeanCardData => ({
+  beanId: name, name, slug: name.toLowerCase(), roaster: null, origin: null, brewCount: 1, avgRating,
+  hasExplicitStar: false, hasRatingVariance: false, hasUserRating: true, recipeLabel: 'Latest', lastBrewAt, maxRating: avgRating,
   method: 'xBloom', isBookmarked: false,
   recipe: { dose_g: 15, water_ml: 250, grind_xbloom: 55, water_temp_c: 92, time_seconds: 190, created_at: lastBrewAt },
 })
 
-// Server order = highest rated first
-const cards = [card('Top Kenya', '2026-10-01T08:00:00Z'), card('Fresh Guji', '2026-11-29T07:00:00Z')]
+// Top Kenya is rated higher; Fresh Guji was brewed more recently
+const cards = [card('Fresh Guji', '2026-11-29T07:00:00Z', 4), card('Top Kenya', '2026-10-01T08:00:00Z', 5)]
 const names = () => screen.getAllByRole('link').map((a) => a.querySelector('.font-medium')?.textContent?.trim())
 
 describe('Home sort switch', () => {
-  it('starts on Top rated (server order)', () => {
+  it('starts on Top rated: higher stars first', () => {
     render(<HomeMineView beanCards={cards} unbrewedBookmarks={[]} />)
     expect(screen.getByRole('radio', { name: 'Top rated' }).getAttribute('aria-checked')).toBe('true')
     expect(names()).toEqual(['Top Kenya', 'Fresh Guji'])
