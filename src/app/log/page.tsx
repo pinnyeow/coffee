@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import LogBrewForm, { type ProfileOption } from './log-brew-form'
 import { buildLogDefaults } from '@/lib/log-defaults'
+import { BREW_METHODS, defaultMethod, type BrewMethod, type RecentBrew } from '@/lib/methods'
 
 export default async function LogBrewPage({
   searchParams,
@@ -21,7 +22,7 @@ export default async function LogBrewPage({
 
   const { data: allProfilesData } = await supabase
     .from('profiles')
-    .select('id, name, method, dose_g, grind, ratio, rpm, temp_c, is_default')
+    .select('id, name, method, dose_g, grind, grind_setting, ratio, rpm, temp_c, yield_g, time_s, is_default')
     .eq('user_id', user.id)
     .order('is_default', { ascending: false })
     .order('name')
@@ -49,6 +50,28 @@ export default async function LogBrewPage({
     fromOwnerLabel,
   })
 
+  // Recent brews drive the default method, prefill and the "Last:" hint.
+  const { data: recentData } = await supabase
+    .from('brews')
+    .select(
+      'brew_method, created_at, dose_g, water_ml, grind_xbloom, rpm_xbloom, water_temp_c, time_seconds, yield_g, grind_setting, drink_style, milk_kind, taste_balance, rating, bean:beans(name)'
+    )
+    .eq('user_id', user.id)
+    .order('created_at', { ascending: false })
+    .limit(200)
+  const recentBrews: RecentBrew[] = ((recentData ?? []) as unknown as (Omit<RecentBrew, 'bean_name'> & {
+    bean: { name: string } | null
+  })[]).map(({ bean, ...b }) => ({ ...b, bean_name: bean?.name ?? '' }))
+
+  const now = new Date()
+  const urlMethod = (BREW_METHODS as readonly string[]).includes(defaults.brew_method)
+    ? (defaults.brew_method as BrewMethod)
+    : null
+  const fromLink = Boolean(pick('bean') || pick('dose') || pick('grind'))
+  // A link from an xBloom brew carries no method → xBloom, exactly as today.
+  const initialMethod: BrewMethod =
+    urlMethod ?? (fromLink ? 'xBloom' : defaultMethod(recentBrews, defaults.bean, now))
+
   return (
     <main className="max-w-md mx-auto min-h-screen bg-stone-50 border-x border-stone-200">
       <header className="px-6 pt-8 pb-4 flex items-center justify-between">
@@ -57,7 +80,15 @@ export default async function LogBrewPage({
         <div className="w-12" />
       </header>
 
-      <LogBrewForm defaults={defaults} hint={hint} profiles={profiles} />
+      <LogBrewForm
+        defaults={defaults}
+        hint={hint}
+        profiles={profiles}
+        recentBrews={recentBrews}
+        initialMethod={initialMethod}
+        nowIso={now.toISOString()}
+        saved={pick('saved') === '1'}
+      />
     </main>
   )
 }

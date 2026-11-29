@@ -16,11 +16,11 @@ export function buildLogDefaults({
 }): { defaults: LogBrewDefaults; hint: string; profiles: ProfileOption[] } {
   const pick = (k: string) => params[k]
 
-  const profiles = allProfiles.filter((p) =>
-    ['xBloom', 'V60', 'Chemex', 'AeroPress'].includes(p.method)
-  )
-  const starred = profiles.find((p) => p.is_default)
-  const hasOnlyEspressoProfiles = allProfiles.length > 0 && profiles.length === 0
+  // Every method is supported now, so no profile is hidden.
+  const profiles = allProfiles
+  // xBloom fills from the starred xBloom profile (as today, when that's the starred one).
+  const starred =
+    profiles.find((p) => p.method === 'xBloom' && p.is_default) ?? profiles.find((p) => p.is_default)
 
   const prefillFromUrl = Boolean(pick('bean') || pick('dose') || pick('grind'))
 
@@ -45,6 +45,12 @@ export function buildLogDefaults({
     time_str: pick('time') ?? '',
     profile_id: starred?.id ?? '',
     derived_from_brew_id: pick('from') ?? '',
+    // Non-xBloom fields from a "Use these settings" link (empty otherwise).
+    brew_method: pick('method') ?? '',
+    yield_g: pick('yield') ?? '',
+    grind_setting: pick('grind_text') ?? '',
+    drink_style: pick('drink') ?? '',
+    milk_kind: pick('milk') ?? '',
   }
 
   const hint = fromOwnerLabel
@@ -53,8 +59,6 @@ export function buildLogDefaults({
     ? `Prefilled from best brew of ${defaults.bean || 'this bean'}. Tweak any field before saving.`
     : starred
     ? `Prefilled from your profile: ${starred.name}. Change profile or tweak fields below.`
-    : hasOnlyEspressoProfiles
-    ? "Espresso brew logging is coming soon ☕ For now, you can log pour-over brews here — add a pour-over profile in Settings to auto-fill."
     : profiles.length === 0
     ? 'No profile set. Create one in Settings to auto-fill future brews.'
     : ''

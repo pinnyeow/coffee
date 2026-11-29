@@ -15,7 +15,7 @@ export default async function EditProfilePage({
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('id, name, method, dose_g, grind, ratio, rpm, temp_c, time_s, yield_g')
+    .select('id, name, method, dose_g, grind, ratio, rpm, temp_c, time_s, yield_g, grind_setting')
     .eq('id', id)
     .eq('user_id', user.id)
     .maybeSingle()

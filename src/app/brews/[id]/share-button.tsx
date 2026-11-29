@@ -7,6 +7,8 @@ export default function ShareButton({ brew }: { brew: ShareableBrew }) {
   const [mode, setMode] = useState<'universal' | 'xbloom'>('universal')
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
+  // The Universal / xBloom toggle only applies to xBloom recipes.
+  const isXBloom = !brew.brew_method || brew.brew_method === 'xBloom'
   const text = formatBrewAsText(brew, mode)
 
   async function copy() {
@@ -34,6 +36,7 @@ export default function ShareButton({ brew }: { brew: ShareableBrew }) {
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
+        {isXBloom ? (
         <div className="bg-stone-100 rounded-xl p-1 inline-flex text-xs font-medium">
           <button
             type="button"
@@ -54,6 +57,9 @@ export default function ShareButton({ brew }: { brew: ShareableBrew }) {
             xBloom
           </button>
         </div>
+        ) : (
+          <div />
+        )}
         <button type="button" onClick={() => setOpen(false)} className="text-xs text-stone-500">
           Close
         </button>

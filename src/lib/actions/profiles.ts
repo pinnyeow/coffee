@@ -30,6 +30,8 @@ const ProfileSchema = z.object({
   temp_c: optionalNum,
   time_s: optionalNum,
   yield_g: optionalNum,
+  // Non-xBloom grinders, e.g. 'Niche 14'. xBloom keeps the numeric dial in `grind`.
+  grind_setting: z.string().max(40).optional().transform((v) => v?.trim() || null),
 })
 
 export type ProfileFormState = {

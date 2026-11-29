@@ -9,8 +9,17 @@ import {
   type BrewForPicker,
 } from '@/lib/recipe-picker'
 import BookmarkToggle from './bookmark-toggle'
+import { brewStats, recipeParts, recipeTitle } from '@/lib/brew-display'
+import { buildUseSettingsUrl } from '@/lib/use-settings-url'
+import { methodOf, TASTE_LABELS, type Taste } from '@/lib/methods'
 
-type BrewRow = BrewForPicker
+type BrewRow = BrewForPicker & {
+  yield_g?: number | null
+  grind_setting?: string | null
+  drink_style?: string | null
+  milk_kind?: string | null
+  taste_balance?: string | null
+}
 
 function formatTime(seconds: number | null) {
   if (seconds == null) return '—'
@@ -31,23 +40,13 @@ function prefillUrl(
   origin: string | null,
   attributeFromOwnerId?: string
 ) {
-  const params = new URLSearchParams()
-  params.set('bean', beanName)
-  if (roaster) params.set('roaster', roaster)
-  if (origin) params.set('origin', origin)
-  params.set('dose', String(b.dose_g))
-  if (b.water_ml != null) params.set('water', String(b.water_ml))
-  if (b.grind_xbloom != null) params.set('grind', String(b.grind_xbloom))
-  if (b.water_temp_c != null) params.set('temp', String(b.water_temp_c))
-  if (b.time_seconds != null) {
-    const m = Math.floor(b.time_seconds / 60)
-    const s = b.time_seconds % 60
-    params.set('time', `${m}:${s.toString().padStart(2, '0')}`)
-  }
   // Only attribute when the source brew is from someone *else*.
   // Reusing your own settings is just iteration, not "adapted from".
-  if (attributeFromOwnerId) params.set('from', b.id)
-  return `/log?${params.toString()}`
+  return buildUseSettingsUrl({
+    bean: { name: beanName, roaster, origin },
+    brew: { ...b, rpm_xbloom: null },
+    fromBrewId: attributeFromOwnerId ? b.id : undefined,
+  })
 }
 
 export default async function BeanDetailPage({
@@ -80,7 +79,7 @@ export default async function BeanDetailPage({
   const { data: myBrewsData } = await supabase
     .from('brews')
     .select(
-      'id, brew_method, dose_g, water_ml, grind_xbloom, water_temp_c, time_seconds, rating, rating_is_default, notes, is_best, visibility, created_at'
+      'id, brew_method, yield_g, grind_setting, drink_style, milk_kind, taste_balance, dose_g, water_ml, grind_xbloom, water_temp_c, time_seconds, rating, rating_is_default, notes, is_best, visibility, created_at'
     )
     .eq('bean_id', bean.id)
     .eq('user_id', user.id)
@@ -111,7 +110,7 @@ export default async function BeanDetailPage({
     const { data: fData } = await supabase
       .from('brews')
       .select(
-        'id, brew_method, dose_g, water_ml, grind_xbloom, water_temp_c, time_seconds, rating, notes, is_best, created_at, user:users(id, username, display_name)'
+        'id, brew_method, yield_g, grind_setting, drink_style, milk_kind, taste_balance, dose_g, water_ml, grind_xbloom, water_temp_c, time_seconds, rating, notes, is_best, created_at, user:users(id, username, display_name)'
       )
       .eq('bean_id', bean.id)
       .in('user_id', friendIds)
@@ -153,10 +152,6 @@ export default async function BeanDetailPage({
   }
 
   const best = recipe?.brew
-  const ratio =
-    best && best.water_ml != null && best.dose_g > 0
-      ? (best.water_ml / best.dose_g).toFixed(1)
-      : null
 
   return (
     <main className="max-w-md mx-auto min-h-screen bg-stone-50 border-x border-stone-200">
@@ -201,7 +196,7 @@ export default async function BeanDetailPage({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-amber-900 text-xs font-semibold">
                 <span>✨</span>
-                {recipe.label === 'Best' ? 'BEST RECIPE' : 'LATEST RECIPE'}
+                {recipeTitle(recipe.label, recipe.method).toUpperCase()}
               </div>
               <div className="text-xs text-amber-800">
                 {recipe.hasExplicitStar
@@ -214,18 +209,9 @@ export default async function BeanDetailPage({
               </div>
             </div>
             <div className="mt-3 grid grid-cols-3 gap-3 text-center">
-              <Stat label="DOSE" value={`${best.dose_g}g`} />
-              {best.water_ml != null && <Stat label="WATER" value={`${best.water_ml}ml`} />}
-              {ratio && <Stat label="RATIO" value={`1:${ratio}`} />}
-              {best.water_temp_c != null && (
-                <Stat label="TEMP" value={`${best.water_temp_c}°C`} />
-              )}
-              {best.grind_xbloom != null && (
-                <Stat label="GRIND" value={String(best.grind_xbloom)} />
-              )}
-              {best.time_seconds != null && (
-                <Stat label="TIME" value={formatTime(best.time_seconds)} />
-              )}
+              {brewStats({ ...best, rpm_xbloom: null }).map((st) => (
+                <Stat key={st.label} label={st.label} value={st.value} />
+              ))}
             </div>
             {best.notes && (
               <div className="mt-3 text-xs text-amber-900/80 italic text-center">
@@ -260,10 +246,6 @@ export default async function BeanDetailPage({
           </div>
           <div className="space-y-2">
             {friendRecipes.map((fr) => {
-              const ratio =
-                fr.brew.water_ml != null && fr.brew.dose_g > 0
-                  ? (fr.brew.water_ml / fr.brew.dose_g).toFixed(1)
-                  : null
               const handle = fr.user.username ?? '?'
               const displayName = fr.user.display_name ?? handle
               return (
@@ -272,16 +254,17 @@ export default async function BeanDetailPage({
                   className="bg-white rounded-2xl p-3 border border-stone-200"
                 >
                   <div className="text-xs text-stone-500">
-                    <b className="text-stone-700">{displayName}</b>&apos;s {fr.label.toLowerCase()} ·{' '}
+                    <b className="text-stone-700">{displayName}</b>&apos;s {fr.label.toLowerCase()}
+                    {methodOf(fr.brew) !== 'xBloom' && <> {methodOf(fr.brew)}</>} ·{' '}
                     {formatStars(fr.brew.rating)}
                   </div>
                   <div className="text-xs big-num mt-0.5 text-stone-700 flex gap-2 flex-wrap">
-                    <span>{fr.brew.dose_g}g</span>
-                    {fr.brew.water_ml != null && <><span className="text-stone-300">·</span><span>{fr.brew.water_ml}ml</span></>}
-                    {ratio && <><span className="text-stone-300">·</span><span>1:{ratio}</span></>}
-                    {fr.brew.water_temp_c != null && <><span className="text-stone-300">·</span><span>{fr.brew.water_temp_c}°C</span></>}
-                    {fr.brew.grind_xbloom != null && <><span className="text-stone-300">·</span><span>grind {fr.brew.grind_xbloom}</span></>}
-                    {fr.brew.time_seconds != null && <><span className="text-stone-300">·</span><span>{formatTime(fr.brew.time_seconds)}</span></>}
+                    {recipeParts(fr.brew).map((part, k) => (
+                      <span key={k} className="contents">
+                        {k > 0 && <span className="text-stone-300">·</span>}
+                        <span>{part.text}</span>
+                      </span>
+                    ))}
                   </div>
                   <div className="flex gap-2 mt-2">
                     <Link
@@ -342,11 +325,13 @@ export default async function BeanDetailPage({
                   {b.id === best?.id && <span className="text-amber-500">★</span>}
                   {b.visibility === 'self' && <span title="Private">🔒</span>}
                   {formatRelative(b.created_at)}
+                  {methodOf(b) !== 'xBloom' && <span>· {methodOf(b)}</span>}
                 </div>
                 {!b.rating_is_default && (
                   <div className="text-sm text-amber-500">{formatStars(b.rating)}</div>
                 )}
               </div>
+              {methodOf(b) === 'xBloom' ? (
               <div className="flex gap-2 mt-2 text-sm text-stone-700 flex-wrap">
                 <span>{b.dose_g}g</span>
                 {b.water_ml != null && (
@@ -374,6 +359,19 @@ export default async function BeanDetailPage({
                   </>
                 )}
               </div>
+              ) : (
+                <div className="flex gap-2 mt-2 text-sm text-stone-700 flex-wrap">
+                  {[
+                    ...recipeParts(b),
+                    ...(b.taste_balance ? [{ text: TASTE_LABELS[b.taste_balance as Taste] }] : []),
+                  ].map((part, k) => (
+                    <span key={k} className="contents">
+                      {k > 0 && <span className="text-stone-300">·</span>}
+                      <span className={'strong' in part && part.strong ? 'font-medium' : undefined}>{part.text}</span>
+                    </span>
+                  ))}
+                </div>
+              )}
               {b.notes && (
                 <div className="text-xs text-stone-600 mt-1 italic">&ldquo;{b.notes}&rdquo;</div>
               )}

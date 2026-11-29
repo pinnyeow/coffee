@@ -3,6 +3,7 @@
 import { useActionState, useState } from 'react'
 import Link from 'next/link'
 import { createProfile, updateProfile, type ProfileFormState } from '@/lib/actions/profiles'
+import { POUR_OVER_METHODS } from '@/lib/methods'
 
 type Profile = {
   id?: string
@@ -15,9 +16,10 @@ type Profile = {
   temp_c: number | null
   time_s: number | null
   yield_g: number | null
+  grind_setting?: string | null
 }
 
-const POUR_METHODS = ['xBloom', 'V60', 'Chemex', 'AeroPress']
+const POUR_METHODS: string[] = POUR_OVER_METHODS
 
 export default function ProfileForm({
   initial,
@@ -55,25 +57,22 @@ export default function ProfileForm({
         />
       </Field>
 
-      <Field label="Method" error={state.fieldErrors?.method}>
-        <select
-          name="method"
-          value={method}
-          onChange={(e) => setMethod(e.target.value)}
-          className="w-full bg-white rounded-xl py-3 px-4 border border-stone-300 text-sm"
-        >
-          <option>xBloom</option>
-          <option>V60</option>
-          <option>Chemex</option>
-          <option>AeroPress</option>
-          <option value="Espresso">Espresso (logging coming soon)</option>
-        </select>
-      </Field>
-
-      {isEspresso && (
-        <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900">
-          <b>Heads up:</b> espresso brew logging is on the roadmap but not built yet. You can save this profile for later — fields will appear on the brew form once we ship it.
-        </div>
+      {/* Pour over and espresso profiles live in separate Settings sections, so each only offers its own methods. */}
+      {initial.method === 'Espresso' ? (
+        <input type="hidden" name="method" value="Espresso" />
+      ) : (
+        <Field label="Method" error={state.fieldErrors?.method}>
+          <select
+            name="method"
+            value={method}
+            onChange={(e) => setMethod(e.target.value)}
+            className="w-full bg-white rounded-xl py-3 px-4 border border-stone-300 text-sm"
+          >
+            {POUR_METHODS.map((m) => (
+              <option key={m}>{m}</option>
+            ))}
+          </select>
+        </Field>
       )}
 
       {isPour && (
@@ -86,9 +85,17 @@ export default function ProfileForm({
             <Field label="Ratio (1:x)" error={state.fieldErrors?.ratio}>
               <input name="ratio" type="number" step="0.5" inputMode="decimal" defaultValue={initial.ratio ?? ''} placeholder="17" className="w-24 text-xl font-semibold bg-transparent border-b border-stone-300" />
             </Field>
+            {isXBloom ? (
             <Field label="Grind" error={state.fieldErrors?.grind}>
-              <input name="grind" type="number" step="0.5" inputMode="decimal" defaultValue={initial.grind ?? ''} placeholder={isXBloom ? '55' : ''} className="w-24 text-xl font-semibold bg-transparent border-b border-stone-300" />
+              <input name="grind" type="number" step="0.5" inputMode="decimal" defaultValue={initial.grind ?? ''} placeholder="55" className="w-24 text-xl font-semibold bg-transparent border-b border-stone-300" />
+              <input type="hidden" name="grind_setting" value="" />
             </Field>
+            ) : (
+            <Field label="Grind" error={state.fieldErrors?.grind_setting}>
+              <input name="grind_setting" maxLength={40} defaultValue={initial.grind_setting ?? ''} placeholder="e.g. Comandante 22" className="w-full text-base font-semibold bg-transparent border-b border-stone-300" />
+              <input type="hidden" name="grind" value="" />
+            </Field>
+            )}
             {isXBloom ? (
               <Field label="RPM" error={state.fieldErrors?.rpm}>
                 <input name="rpm" type="number" inputMode="numeric" defaultValue={initial.rpm ?? ''} placeholder="80" className="w-24 text-xl font-semibold bg-transparent border-b border-stone-300" />
@@ -115,8 +122,9 @@ export default function ProfileForm({
             <Field label="Yield out (g)" error={state.fieldErrors?.yield_g}>
               <input name="yield_g" type="number" step="0.1" inputMode="decimal" defaultValue={initial.yield_g ?? ''} placeholder="36" className="w-24 text-xl font-semibold bg-transparent border-b border-stone-300" />
             </Field>
-            <Field label="Grind" error={state.fieldErrors?.grind}>
-              <input name="grind" type="number" step="0.1" inputMode="decimal" defaultValue={initial.grind ?? ''} placeholder="7" className="w-24 text-xl font-semibold bg-transparent border-b border-stone-300" />
+            <Field label="Grind" error={state.fieldErrors?.grind_setting}>
+              <input name="grind_setting" maxLength={40} defaultValue={initial.grind_setting ?? ''} placeholder="e.g. Niche 14" className="w-full text-base font-semibold bg-transparent border-b border-stone-300" />
+              <input type="hidden" name="grind" value="" />
             </Field>
             <Field label="Temp (°C)" error={state.fieldErrors?.temp_c}>
               <input name="temp_c" type="number" step="0.5" inputMode="decimal" defaultValue={initial.temp_c ?? ''} placeholder="93" className="w-24 text-xl font-semibold bg-transparent border-b border-stone-300" />
@@ -135,6 +143,7 @@ export default function ProfileForm({
           (This method has no custom defaults yet — name and method only.)
           <input type="hidden" name="dose_g" value="" />
           <input type="hidden" name="grind" value="" />
+          <input type="hidden" name="grind_setting" value="" />
           <input type="hidden" name="ratio" value="" />
           <input type="hidden" name="rpm" value="" />
           <input type="hidden" name="temp_c" value="" />

@@ -15,6 +15,11 @@ export type BrewForPicker = {
   rating_is_default?: boolean
   /** Missing on rows read before migration 010 → treated as xBloom. */
   brew_method?: string | null
+  yield_g?: number | null
+  grind_setting?: string | null
+  drink_style?: string | null
+  milk_kind?: string | null
+  taste_balance?: string | null
 }
 
 export type RecipeResolution = {

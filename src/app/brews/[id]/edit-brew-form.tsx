@@ -3,6 +3,8 @@
 import { useActionState, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { updateBrew, deleteBrew, type BrewFormState } from '@/lib/actions/brews'
+import { MethodRow, SettingsCard, Field, type MethodValues } from '@/components/method-fields'
+import { methodOf, type BrewMethod } from '@/lib/methods'
 
 type Defaults = {
   dose_g: string
@@ -15,6 +17,12 @@ type Defaults = {
   notes: string
   is_best: boolean
   is_private: boolean
+  brew_method: string
+  yield_g: string
+  grind_setting: string
+  drink_style: string
+  milk_kind: string
+  taste_balance: string
 }
 
 export default function EditBrewForm({
@@ -32,14 +40,22 @@ export default function EditBrewForm({
   const [rating, setRating] = useState<number>(defaults.rating)
   const [isBest, setIsBest] = useState<boolean>(defaults.is_best)
   const [isPrivate, setIsPrivate] = useState<boolean>(defaults.is_private)
-  const [dose, setDose] = useState(defaults.dose_g)
-  const [water, setWater] = useState(defaults.water_ml)
+  const [method, setMethod] = useState<BrewMethod>(methodOf({ brew_method: defaults.brew_method }))
+  const [values, setValues] = useState<MethodValues>({
+    dose_g: defaults.dose_g,
+    water_ml: defaults.water_ml,
+    grind_xbloom: defaults.grind_xbloom,
+    rpm_xbloom: defaults.rpm_xbloom,
+    water_temp_c: defaults.water_temp_c,
+    time_str: defaults.time_str,
+    yield_g: defaults.yield_g,
+    grind_setting: defaults.grind_setting,
+    drink_style: defaults.drink_style,
+    milk_kind: defaults.milk_kind,
+    taste_balance: defaults.taste_balance,
+  })
   const [deletePending, startDelete] = useTransition()
-
-  const doseNum = Number(dose)
-  const waterNum = Number(water)
-  const ratio =
-    doseNum > 0 && waterNum > 0 ? (waterNum / doseNum).toFixed(1) : null
+  const set = (field: keyof MethodValues, value: string) => setValues((v) => ({ ...v, [field]: value }))
 
   return (
     <form action={formAction} className="px-6 pb-16 space-y-5">
@@ -49,81 +65,9 @@ export default function EditBrewForm({
         </div>
       )}
 
-      <div className="bg-white rounded-2xl p-4 border border-stone-200">
-        <div className="text-xs text-stone-500 mb-3">xBloom settings</div>
-        <div className="grid grid-cols-2 gap-4">
-          <Field label="Dose (g)" error={state.fieldErrors?.dose_g}>
-            <input
-              name="dose_g"
-              type="number"
-              step="0.1"
-              value={dose}
-              onChange={(e) => setDose(e.target.value)}
-              inputMode="decimal"
-              className="w-24 text-2xl font-semibold bg-transparent border-b border-stone-300 focus:outline-none"
-            />
-          </Field>
-          <Field label="Grind" error={state.fieldErrors?.grind_xbloom}>
-            <input
-              name="grind_xbloom"
-              type="number"
-              step="0.5"
-              defaultValue={defaults.grind_xbloom}
-              placeholder="55"
-              inputMode="decimal"
-              className="w-24 text-2xl font-semibold bg-transparent border-b border-stone-300 focus:outline-none"
-            />
-          </Field>
-          <Field label="Water (ml)" error={state.fieldErrors?.water_ml}>
-            <input
-              name="water_ml"
-              type="number"
-              value={water}
-              onChange={(e) => setWater(e.target.value)}
-              placeholder="225"
-              inputMode="numeric"
-              className="w-24 text-2xl font-semibold bg-transparent border-b border-stone-300 focus:outline-none"
-            />
-          </Field>
-          <Field label="Temp (°C)" error={state.fieldErrors?.water_temp_c}>
-            <input
-              name="water_temp_c"
-              type="number"
-              step="0.5"
-              defaultValue={defaults.water_temp_c}
-              placeholder="92"
-              inputMode="decimal"
-              className="w-24 text-2xl font-semibold bg-transparent border-b border-stone-300 focus:outline-none"
-            />
-          </Field>
-          <Field label="RPM" error={state.fieldErrors?.rpm_xbloom}>
-            <input
-              name="rpm_xbloom"
-              type="number"
-              defaultValue={defaults.rpm_xbloom}
-              placeholder="80"
-              inputMode="numeric"
-              className="w-24 text-2xl font-semibold bg-transparent border-b border-stone-300 focus:outline-none"
-            />
-          </Field>
-          <Field label="Time">
-            <input
-              name="time_str"
-              defaultValue={defaults.time_str}
-              placeholder="3:14"
-              className="w-24 text-2xl font-semibold bg-transparent border-b border-stone-300 focus:outline-none"
-            />
-          </Field>
-          {ratio && (
-            <div>
-              <div className="text-[11px] uppercase tracking-wider text-stone-500 mb-1">
-                Ratio
-              </div>
-              <div className="text-2xl font-semibold text-stone-700">1:{ratio}</div>
-            </div>
-          )}
-        </div>
-      </div>
+      <MethodRow method={method} onChange={setMethod} />
+
+      <SettingsCard method={method} v={values} set={set} errors={state.fieldErrors} />
 
       <Field label={<span>Rating <span className="text-red-500 normal-case">*</span></span>} error={state.fieldErrors?.rating}>
         <input type="hidden" name="rating" value={rating} />
@@ -202,25 +146,5 @@ export default function EditBrewForm({
         {deletePending ? 'Deleting…' : 'Delete brew'}
       </button>
     </form>
-  )
-}
-
-function Field({
-  label,
-  error,
-  children,
-}: {
-  label: React.ReactNode
-  error?: string
-  children: React.ReactNode
-}) {
-  return (
-    <div>
-      <div className="text-[11px] uppercase tracking-wider text-stone-500 mb-1">
-        {label}
-      </div>
-      {children}
-      {error && <div className="text-xs text-red-600 mt-1">{error}</div>}
-    </div>
   )
 }
