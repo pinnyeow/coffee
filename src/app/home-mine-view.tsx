@@ -4,7 +4,8 @@ import Link from 'next/link'
 import { recipeParts, recipeTitle } from '@/lib/brew-display'
 import type { BrewMethod } from '@/lib/methods'
 import { Chip } from '@/components/chip'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
+import { sortBeanCards, type CardSort } from '@/lib/sort-cards'
 
 export type BeanCardData = {
   beanId: string
@@ -18,6 +19,8 @@ export type BeanCardData = {
   hasRatingVariance: boolean
   hasUserRating: boolean
   recipeLabel: 'Best' | 'Latest'
+  /** Most recent brew of this bean (any method). */
+  lastBrewAt: string
   method: BrewMethod
   recipe: {
     yield_g?: number | null
@@ -86,15 +89,29 @@ export default function HomeMineView({
 }) {
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<CardSort>('rated')
   const q = query.trim().toLowerCase()
+
+  // Remember the sort on this device (a convenience; falls back to Top rated).
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('pour.homeSort') === 'recent') setSort('recent')
+    } catch {}
+  }, [])
+  function chooseSort(s: CardSort) {
+    setSort(s)
+    try {
+      localStorage.setItem('pour.homeSort', s)
+    } catch {}
+  }
 
   const visibleCards = useMemo(() => {
     let cards = beanCards
     if (filter === 'starred') cards = cards.filter((c) => c.hasExplicitStar)
     if (filter === 'bookmarked') cards = cards.filter((c) => c.isBookmarked)
     if (q) cards = cards.filter((c) => matchesQuery(c, q))
-    return cards
-  }, [beanCards, filter, q])
+    return sortBeanCards(cards, sort)
+  }, [beanCards, filter, q, sort])
 
   const visibleUnbrewed = useMemo(() => {
     if (filter !== 'all' && filter !== 'bookmarked') return []
@@ -180,9 +197,22 @@ export default function HomeMineView({
                 ? `Bookmarked · ${visibleCards.length}`
                 : `Your beans · ${visibleCards.length}`}
             </h2>
-            {filter === 'all' && (
-              <span className="text-xs text-stone-500">Highest rated first</span>
-            )}
+            <div role="radiogroup" aria-label="Sort beans" className="flex items-center gap-1 text-xs">
+              {(['rated', 'recent'] as const).map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  role="radio"
+                  aria-checked={sort === s}
+                  onClick={() => chooseSort(s)}
+                  className={`rounded-full px-2.5 py-1 ${
+                    sort === s ? 'bg-stone-900 text-white' : 'text-stone-500 hover:text-stone-800'
+                  }`}
+                >
+                  {s === 'rated' ? 'Top rated' : 'Recent'}
+                </button>
+              ))}
+            </div>
           </div>
           <div className="space-y-3">
             {visibleCards.map((card) => {
@@ -204,7 +234,7 @@ export default function HomeMineView({
                         {[card.origin, card.roaster].filter(Boolean).join(' · ')}
                         {card.origin || card.roaster ? ' · ' : ''}
                         {card.brewCount} brew{card.brewCount === 1 ? '' : 's'} · last{' '}
-                        {formatRelative(r.created_at)}
+                        {formatRelative(card.lastBrewAt)}
                       </div>
                     </div>
                     {showStars && (

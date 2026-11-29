@@ -251,8 +251,8 @@ export default async function HomePage({
       })
       .map(({ _maxRating, _latestTs, ...rest }) => {
         void _maxRating
-        void _latestTs
-        return rest
+        // When this bean was last brewed (any method), for the "Recent" sort
+        return { ...rest, lastBrewAt: new Date(_latestTs).toISOString() }
       })
   }
 
