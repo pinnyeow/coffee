@@ -1,4 +1,4 @@
-import { brewsForMethod, primaryMethod, type BrewMethod } from './methods'
+import { brewsForMethod, primaryMethod, bestMethod, type BrewMethod } from './methods'
 
 export type BrewForPicker = {
   id: string
@@ -93,6 +93,19 @@ export function pickPrimaryRecipe<T extends BrewForPicker>(
   const methodBrews = brewsForMethod(brews, method)
   const r = pickRecipe(methodBrews)!
   return { ...r, method, methodBrews }
+}
+
+/**
+ * The recipe a bean card leads with: the best-rated method's best brew
+ * (see bestMethod). For all-xBloom beans this equals pickRecipe(brews).
+ */
+export function pickBestMethodRecipe<T extends BrewForPicker>(
+  brews: T[]
+): (RecipeResolution & { method: BrewMethod; methodBrews: T[] }) | null {
+  const method = bestMethod(brews)
+  if (!method) return null
+  const methodBrews = brewsForMethod(brews, method)
+  return { ...pickRecipe(methodBrews)!, method, methodBrews }
 }
 
 export function brewsHaveRatingVariance(brews: BrewForPicker[]): boolean {

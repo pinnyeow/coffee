@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import {
   pickRecipe,
-  pickPrimaryRecipe,
+  pickBestMethodRecipe,
   avgRating,
   brewsHaveUserRating,
   formatRelative,
@@ -145,7 +145,7 @@ export default async function BeanDetailPage({
       (b) => b.user?.id === fb.user!.id && (!multiMethod || !selected || methodOf(b) === selected)
     )
     if (ofUser.length === 0) continue
-    const r = pickPrimaryRecipe(ofUser)
+    const r = pickBestMethodRecipe(ofUser)
     if (r) {
       friendRecipes.push({ user: fb.user, brew: r.brew as BrewRow, label: r.label })
       seen.add(fb.user.id)
@@ -343,7 +343,8 @@ export default async function BeanDetailPage({
                 : '') +
               (bean.purchased_city ? `&city=${encodeURIComponent(bean.purchased_city)}` : '') +
               (bean.purchased_at ? `&shop=${encodeURIComponent(bean.purchased_at)}` : '') +
-              (multiMethod && selected ? `&method=${encodeURIComponent(selected)}` : '')
+              // Only when you picked a side; otherwise Log opens on the bean's last-used method.
+              (multiMethod && requestedMethod === selected && selected ? `&method=${encodeURIComponent(selected)}` : '')
             }
             className="text-xs text-stone-900 font-medium"
           >

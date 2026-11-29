@@ -58,3 +58,15 @@ describe('Home card for a bean brewed more than one way', () => {
     expect(screen.getByText('Best espresso', { exact: false })).toBeTruthy()
   })
 })
+
+describe('Search understands methods', () => {
+  it('"espresso" finds beans brewed as espresso, including via "also Espresso"', () => {
+    const lead = { ...card('Brazil', '2026-11-29T07:00:00Z'), method: 'Espresso' as const,
+      recipe: { dose_g: 18, yield_g: 36, water_ml: null, grind_xbloom: null, water_temp_c: null, time_seconds: 28, created_at: '2026-11-29T07:00:00Z' } }
+    const also = { ...card('Guji', '2026-11-28T07:00:00Z'), otherMethods: 'also Espresso' }
+    const plain = card('Kenya', '2026-11-20T07:00:00Z')
+    const { container } = render(<HomeMineView beanCards={[lead, also, plain]} unbrewedBookmarks={[]} />)
+    fireEvent.change(container.querySelector('input')!, { target: { value: 'espresso' } })
+    expect(names().sort()).toEqual(['Brazil', 'Guji'])
+  })
+})

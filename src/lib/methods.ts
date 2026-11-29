@@ -338,11 +338,35 @@ export function methodCounts(brews: HasMethodAndTime[]): { method: BrewMethod; c
     .map((method) => ({ method, count: counts.get(method)! }))
 }
 
-/** Bean page method: the one asked for (if the bean has it), else the most recently used. */
-export function selectMethod(brews: HasMethodAndTime[], requested: string | undefined): BrewMethod | null {
+type Rated = HasMethodAndTime & { rating?: number; rating_is_default?: boolean }
+
+/** Average of the ratings you chose (imported placeholders ignored when real ones exist). */
+function avgOf(brews: Rated[]): number {
+  const real = brews.filter((b) => !b.rating_is_default)
+  const pool = real.length ? real : brews
+  return pool.length ? pool.reduce((s, b) => s + (b.rating ?? 0), 0) / pool.length : 0
+}
+
+/**
+ * The method a bean is at its best with: highest average rating, then more
+ * brews, then most recently used. Home cards and the bean page lead with it,
+ * so one rough dial-in on another method never hides how good the bean gets.
+ */
+export function bestMethod(brews: Rated[]): BrewMethod | null {
+  const counts = methodCounts(brews) // most recent first
+  let best: { method: BrewMethod; avg: number; count: number } | null = null
+  for (const { method, count } of counts) {
+    const avg = avgOf(brews.filter((b) => methodOf(b) === method))
+    if (!best || avg > best.avg || (avg === best.avg && count > best.count)) best = { method, avg, count }
+  }
+  return best?.method ?? null
+}
+
+/** Bean page method: the one asked for (if the bean has it), else the best-rated. */
+export function selectMethod(brews: Rated[], requested: string | undefined): BrewMethod | null {
   const used = methodCounts(brews).map((x) => x.method)
   if (requested && (used as string[]).includes(requested)) return requested as BrewMethod
-  return used[0] ?? null
+  return bestMethod(brews)
 }
 
 /** "also xBloom, V60" under a Home card whose recipe is for `shown`. */

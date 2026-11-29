@@ -75,7 +75,8 @@ function formatRelative(iso: string): string {
 }
 
 function matchesQuery(card: BeanCardData, q: string) {
-  const haystack = `${card.name} ${card.roaster ?? ''} ${card.origin ?? ''}`.toLowerCase()
+  // Method names are searchable too: "espresso" or "v60" finds beans you've brewed that way.
+  const haystack = `${card.name} ${card.roaster ?? ''} ${card.origin ?? ''} ${card.method} ${card.otherMethods ?? ''}`.toLowerCase()
   return haystack.includes(q)
 }
 
@@ -134,7 +135,7 @@ export default function HomeMineView({
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search beans, roaster, origin…"
+            placeholder="Search beans, roaster, origin, method…"
             className="w-full bg-white rounded-xl py-2.5 pl-9 pr-9 text-sm border border-stone-200 focus:outline-none focus:border-stone-400"
           />
           <span className="absolute left-3 top-2.5 text-stone-400">⌕</span>

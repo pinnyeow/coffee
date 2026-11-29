@@ -206,6 +206,7 @@ Pour assumes every brew is an xBloom brew, so V60 brews and espresso drinks like
 ```
 
 ## 3. Rules
+- **Each bean leads with its best-rated method.** Home cards and the bean page show the method with your highest average rating for that bean (ties: more brews, then most recent), so one rough dial-in never hides how good a bean gets. The Log form still starts on the method you last used on that bean.
 - **Best recipe and best-brew star are per bean per method.** Starring a V60 never clears the xBloom star, and an espresso shot is never shown as a pour-over recipe (yours or a friend's).
 - **Default method:** the method last used on this bean, otherwise your most frequent method in the last 14 days, otherwise xBloom. A plain "last method" default would file Monday's xBloom brew as V60 after one weekend V60.
 - **Prefill:**
@@ -232,7 +233,7 @@ Pour assumes every brew is an xBloom brew, so V60 brews and espresso drinks like
 | Re-prefill when you switch method | Remembering what you typed per method | Switching away and back refills from history, not your typing |
 | No roast date yet | "Day 9 off roast" on each brew | Can't see why a recipe drifts; a bean is shared but a roast date belongs to one bag, so it needs its own design |
 | Rating still required (defaults to 4) | Optional rating for dial-in shots | Throwaway shots get a rating |
-| Home card shows the most recently used method | The method with the most brews | Older methods show only as "also xBloom" |
+| Home card and bean page lead with the best-rated method | The most recently used method | Right after a new espresso, the card still leads with a higher-rated xBloom recipe; the espresso is one tap away |
 | 4 small PRs | 1 big PR | Takes longer overall; each step is safer |
 
 ## 6. Not doing

@@ -74,3 +74,50 @@ describe('initialLogMethod (which method the Log form opens on)', () => {
     expect(initialLogMethod({ method: 'Moka', bean: 'Kenya' }, recent, NOW)).toBe('xBloom')
   })
 })
+
+import { bestMethod } from '../methods'
+import { pickBestMethodRecipe } from '../recipe-picker'
+
+const r = (brew_method: string, rating: number, created_at: string, extra: Record<string, unknown> = {}) => ({
+  id: `${brew_method}-${created_at}`, brew_method, rating, created_at, dose_g: 15, water_ml: 250, grind_xbloom: 55,
+  water_temp_c: 92, time_seconds: 190, notes: null, is_best: false, ...extra,
+})
+
+describe('bestMethod (which method a bean card and bean page lead with)', () => {
+  it('the method you rate highest on average, even if another was used more recently', () => {
+    const brews = [r('xBloom', 5, '2026-11-01T08:00:00Z'), r('xBloom', 5, '2026-11-02T08:00:00Z'), r('Espresso', 2, '2026-11-29T08:00:00Z')]
+    expect(bestMethod(brews)).toBe('xBloom')
+  })
+  it('switches once the other method overtakes it', () => {
+    const brews = [r('xBloom', 4, '2026-11-01T08:00:00Z'), r('Espresso', 5, '2026-11-28T08:00:00Z'), r('Espresso', 5, '2026-11-29T08:00:00Z')]
+    expect(bestMethod(brews)).toBe('Espresso')
+  })
+  it('tie → more brews, then most recent', () => {
+    expect(bestMethod([r('xBloom', 4, '2026-11-01T08:00:00Z'), r('xBloom', 4, '2026-11-02T08:00:00Z'), r('V60', 4, '2026-11-29T08:00:00Z')])).toBe('xBloom')
+    expect(bestMethod([r('xBloom', 4, '2026-11-01T08:00:00Z'), r('V60', 4, '2026-11-29T08:00:00Z')])).toBe('V60')
+  })
+  it('ignores imported placeholder ratings when a method has real ones', () => {
+    const brews = [r('xBloom', 3, '2026-10-01T08:00:00Z', { rating_is_default: true }), r('xBloom', 5, '2026-10-02T08:00:00Z'), r('Espresso', 4, '2026-11-29T08:00:00Z')]
+    expect(bestMethod(brews)).toBe('xBloom')
+  })
+  it('one method / none', () => {
+    expect(bestMethod([r('xBloom', 3, '2026-11-01T08:00:00Z')])).toBe('xBloom')
+    expect(bestMethod([])).toBeNull()
+  })
+})
+
+describe('pickBestMethodRecipe', () => {
+  it('leads with the best-rated method and only uses its brews', () => {
+    const rec = pickBestMethodRecipe([r('xBloom', 5, '2026-11-01T08:00:00Z'), r('Espresso', 2, '2026-11-29T08:00:00Z')])!
+    expect(rec.method).toBe('xBloom')
+    expect(rec.methodBrews.map((b) => b.brew_method)).toEqual(['xBloom'])
+  })
+})
+
+describe('selectMethod falls back to the best-rated method', () => {
+  it('opens on the best method when none is requested', () => {
+    const brews = [r('xBloom', 5, '2026-11-01T08:00:00Z'), r('Espresso', 2, '2026-11-29T08:00:00Z')]
+    expect(selectMethod(brews, undefined)).toBe('xBloom')
+    expect(selectMethod(brews, 'Espresso')).toBe('Espresso')
+  })
+})
