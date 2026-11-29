@@ -239,6 +239,9 @@ Pour assumes every brew is an xBloom brew, so V60 brews and espresso drinks like
 ## 6. Not doing
 Pressure, pre-infusion, TDS, espresso temperature, in-app timer, milk amount, a method filter on Home, an "Other" method, drink or process, decaf, and a free-text recipe line. Notes cover the rare cases.
 
+### Parked ideas
+- **Method filter on Home** (`Espresso` / `Pour over` chips in the existing filter row). Not now: almost every bean has one method, and search already matches method names. Add it when brewing both ways is regular (e.g. searching "espresso" becomes a habit, or 10+ espresso beans).
+
 ## 7. Build order
 **One source of truth:** `src/lib/methods.ts` defines each method's form shape (xBloom / filter / espresso), fields, labels, time format, ratio format and share text. The Log and Edit forms share one `MethodFields` component. No new visual styles: reuse `FilterChip`, `Field`, the settings card, the "Bought in" collapsible, the amber best card and `Stat`.
 
