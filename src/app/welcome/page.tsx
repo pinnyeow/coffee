@@ -55,7 +55,7 @@ export default function WelcomePage() {
           An interactive walkthrough of the design — Home, Bean detail, friend invites, the share card. Tap any button to navigate.
         </p>
         <div className="mt-4 bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-sm text-amber-900">
-          <b>Heads up — this is a prototype, not the live app.</b> Some screens preview features still being built. The shipped flow lives behind sign-in at <a href="/sign-in" className="underline">mypour.vercel.app</a>.
+          <b>Heads up — this is a prototype, not the live app.</b>{' '}Some screens preview features still being built. The shipped flow lives behind sign-in at <a href="/sign-in" className="underline">mypour.vercel.app</a>.
         </div>
         <div className="mt-6 rounded-2xl overflow-hidden border border-stone-200 bg-white">
           <div className="px-4 py-2 bg-stone-100 border-b border-stone-200 text-[11px] text-stone-600 flex items-center gap-2">
@@ -79,13 +79,13 @@ export default function WelcomePage() {
 
         <div className="mt-8 space-y-6">
           <Step n={1} title="Log fast">
-            Pick your method and the form shows only the fields that matter: water and grind for pour over, dose, yield and drink for espresso. 30 seconds, one-handed, mid-brew. Your last brew or profile pre-fills the constants, so you only change what&apos;s different. Dialing in espresso? <b>Log another shot</b> keeps your bean, dose and grind.
+            Pick your method and the form shows only the fields that matter: water and grind for pour over, dose, yield and drink for espresso. 30 seconds, one-handed, mid-brew. Your last brew or profile pre-fills the constants, so you only change what&apos;s different. Dialing in espresso? <b>Log another shot</b>{' '}keeps your bean, dose and grind.
           </Step>
           <Step n={2} title="Find the best settings for any bean">
             Pour groups your brews by bean (with its roast and process, like Medium · Washed) and surfaces the recipe that worked, one per method if you brew a bag on the xBloom and as espresso. No more scrolling through a notes app trying to remember &ldquo;what grind did I land on for this Ethiopian?&rdquo;
           </Step>
           <Step n={3} title="Share with friends">
-            Friends see your dialed-in recipes; you see theirs. Tap &ldquo;Use these settings&rdquo; and your next brew starts pre-filled with their recipe. Sending one to someone who doesn&apos;t use Pour? Share in <b>Universal</b> mode and an xBloom grind becomes &ldquo;Medium&rdquo; or &ldquo;Medium-fine&rdquo;, so it works on any grinder.
+            Friends see your dialed-in recipes; you see theirs. Tap &ldquo;Use these settings&rdquo; and your next brew starts pre-filled with their recipe. Sending one to someone who doesn&apos;t use Pour? Share in <b>Universal</b>{' '}mode and an xBloom grind becomes &ldquo;Medium&rdquo; or &ldquo;Medium-fine&rdquo;, so it works on any grinder.
           </Step>
         </div>
       </section>
@@ -119,7 +119,7 @@ export default function WelcomePage() {
               Tap <b>+ Log a brew</b>. Type the bean name. Adjust whatever&apos;s different. Rate it. Hit Save.
             </p>
             <p className="mt-2">
-              The brew appears on Home, grouped under that bean. Three more brews of the same bean show up as one card with the <b>recommended recipe</b> surfaced inline.
+              The brew appears on Home, grouped under that bean. Three more brews of the same bean show up as one card with the <b>recommended recipe</b>{' '}surfaced inline.
             </p>
           </Phase>
           <Phase label="Step 4 · optional" title="Import your existing journal">
@@ -129,7 +129,7 @@ export default function WelcomePage() {
           </Phase>
           <Phase label="Step 5 · share" title="Invite a friend">
             <p>
-              Share your username (find it in Settings). When they sign up, they add you. The Friends tab on Home then shows their brews with a <b>Use these settings</b> button on each — try their recipe with attribution back to them on your brew.
+              Share your username (find it in Settings). When they sign up, they add you. The Friends tab on Home then shows their brews with a <b>Use these settings</b>{' '}button on each — try their recipe with attribution back to them on your brew.
             </p>
           </Phase>
         </ol>
@@ -142,10 +142,10 @@ export default function WelcomePage() {
 
         <div className="mt-8 space-y-8">
           <Difference title="vs. Obsidian / Apple Notes">
-            A notebook stores text. Pour stores <b>structured brews</b> — so when you ask &ldquo;what was my best Torahebi Banana?&rdquo; Pour answers in 0 seconds. No scrolling, no Cmd+F. It also handles the boring stuff: live ratio calculation (change dose, water updates), recommended recipe surfaced per bean, multiple profiles for different roast levels, and, when you share, xBloom dial settings translated to &ldquo;Medium grind&rdquo; for friends without one.
+            A notebook stores text. Pour stores <b>structured brews</b>{' '}— so when you ask &ldquo;what was my best Torahebi Banana?&rdquo; Pour answers in 0 seconds. No scrolling, no Cmd+F. It also handles the boring stuff: live ratio calculation (change dose, water updates), recommended recipe surfaced per bean, multiple profiles for different roast levels, and, when you share, xBloom dial settings translated to &ldquo;Medium grind&rdquo; for friends without one.
           </Difference>
           <Difference title="vs. generic coffee apps">
-            Most coffee apps are roaster catalogs or one-size-fits-all loggers. Pour is built for people who <b>dial in</b> — multiple attempts on the same bean, tracking what changed, surfacing the keeper. The unit of the app is a bean, not a transaction.
+            Most coffee apps are roaster catalogs or one-size-fits-all loggers. Pour is built for people who <b>dial in</b>{' '}— multiple attempts on the same bean, tracking what changed, surfacing the keeper. The unit of the app is a bean, not a transaction.
           </Difference>
           <Difference title="vs. just texting recipes to friends">
             When you send a friend &ldquo;15g, grind 59, 80 RPM, 225ml&rdquo; they have no idea what to do unless they also have an xBloom. Share it in Universal mode and Pour writes <b>the same recipe</b>{' '}as &ldquo;Medium grind, 92°C, 1:15.0 ratio, 3:14 brew time&rdquo; — universal across pour-over gear.
@@ -227,7 +227,7 @@ export default function WelcomePage() {
             No public feed exists. Brews default to friends-visible — only friends you&apos;ve explicitly added see them. Each brew has a 🔒 Private toggle if you want to keep one to yourself.
           </Faq>
           <Faq q="What about a friend who doesn't use Pour?">
-            Tap Share on any brew. <b>Universal mode</b> outputs <Code>15g · 255ml · 1:17.0 · 92°C · Medium grind · 3:14</Code> — works anywhere. <b>xBloom mode</b> gives exact dial numbers for other xBloom users. Espresso shares as <Code>Cortado · 18g → 36g (1:2) · 28s · Niche 14</Code>. Copy as text, paste in iMessage / WhatsApp.
+            Tap Share on any brew. <b>Universal mode</b>{' '}outputs <Code>15g · 255ml · 1:17.0 · 92°C · Medium grind · 3:14</Code> — works anywhere. <b>xBloom mode</b>{' '}gives exact dial numbers for other xBloom users. Espresso shares as <Code>Cortado · 18g → 36g (1:2) · 28s · Niche 14</Code>. Copy as text, paste in iMessage / WhatsApp.
           </Faq>
           <Faq q="What if I forget my password?">
             There isn&apos;t one. Each sign-in is a fresh 6-digit code emailed to you — type it in to get back in.
@@ -341,7 +341,7 @@ function Difference({ title, children }: { title: string; children: React.ReactN
 function Belief({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <b className="text-stone-900">{title}</b> {children}
+      <b className="text-stone-900">{title}</b>{' '}{children}
     </div>
   )
 }
