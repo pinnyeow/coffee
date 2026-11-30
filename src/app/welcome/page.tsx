@@ -85,7 +85,7 @@ export default function WelcomePage() {
             Pour groups your brews by bean (with its roast and process, like Medium · Washed) and surfaces the recipe that worked, one per method if you brew a bag on the xBloom and as espresso. No more scrolling through a notes app trying to remember &ldquo;what grind did I land on for this Ethiopian?&rdquo;
           </Step>
           <Step n={3} title="Share with friends">
-            Friends see your dialed-in recipes; you see theirs. Tap &ldquo;Use these settings&rdquo; and your next brew starts pre-filled — even if your friend uses an xBloom and you have a V60. Pour translates the grind dial automatically.
+            Friends see your dialed-in recipes; you see theirs. Tap &ldquo;Use these settings&rdquo; and your next brew starts pre-filled with their recipe. Sending one to someone who doesn&apos;t use Pour? Share in <b>Universal</b> mode and an xBloom grind becomes &ldquo;Medium&rdquo; or &ldquo;Medium-fine&rdquo;, so it works on any grinder.
           </Step>
         </div>
       </section>
@@ -142,13 +142,13 @@ export default function WelcomePage() {
 
         <div className="mt-8 space-y-8">
           <Difference title="vs. Obsidian / Apple Notes">
-            A notebook stores text. Pour stores <b>structured brews</b> — so when you ask &ldquo;what was my best Torahebi Banana?&rdquo; Pour answers in 0 seconds. No scrolling, no Cmd+F. It also handles the boring stuff: live ratio calculation (change dose, water updates), recommended recipe surfaced per bean, multiple profiles for different roast levels, auto-translation of xBloom dial settings to &ldquo;Medium grind&rdquo; for friends without one.
+            A notebook stores text. Pour stores <b>structured brews</b> — so when you ask &ldquo;what was my best Torahebi Banana?&rdquo; Pour answers in 0 seconds. No scrolling, no Cmd+F. It also handles the boring stuff: live ratio calculation (change dose, water updates), recommended recipe surfaced per bean, multiple profiles for different roast levels, and, when you share, xBloom dial settings translated to &ldquo;Medium grind&rdquo; for friends without one.
           </Difference>
           <Difference title="vs. generic coffee apps">
             Most coffee apps are roaster catalogs or one-size-fits-all loggers. Pour is built for people who <b>dial in</b> — multiple attempts on the same bean, tracking what changed, surfacing the keeper. The unit of the app is a bean, not a transaction.
           </Difference>
           <Difference title="vs. just texting recipes to friends">
-            When you send a friend &ldquo;15g, grind 59, 80 RPM, 225ml&rdquo; they have no idea what to do unless they also have an xBloom. Pour translates <b>the same recipe</b>{' '}into &ldquo;Medium grind, 92°C, 1:15 ratio, 3:14 brew time&rdquo; — universal across pour-over gear.
+            When you send a friend &ldquo;15g, grind 59, 80 RPM, 225ml&rdquo; they have no idea what to do unless they also have an xBloom. Share it in Universal mode and Pour writes <b>the same recipe</b>{' '}as &ldquo;Medium grind, 92°C, 1:15.0 ratio, 3:14 brew time&rdquo; — universal across pour-over gear.
           </Difference>
         </div>
 
@@ -202,7 +202,7 @@ export default function WelcomePage() {
             No public feed, no trending tab, no roaster ratings to game. Visibility is opt-in and per-brew.
           </Belief>
           <Belief title="xBloom precision, friend-portable.">
-            Exact dial settings stored AND auto-translated for friends with different gear.
+            Exact dial settings stored, and translated into a universal recipe when you share with friends on different gear.
           </Belief>
           <Belief title="Your data is yours.">
             Postgres-backed, exportable as JSON, never sold.

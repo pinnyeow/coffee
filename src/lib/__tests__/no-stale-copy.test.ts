@@ -3,7 +3,11 @@ import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 
 // Every method can be logged now, so the app must not promise any as "coming".
-const STALE = [/coming soon/i, /espresso coming/i, /\(coming\)/i, /not built yet/i]
+const STALE = [
+  /coming soon/i, /espresso coming/i, /\(coming\)/i, /not built yet/i,
+  // Grind is only translated in Universal share text, never inside the app.
+  /translates the grind dial automatically/i, /auto-translated for friends/i,
+]
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
