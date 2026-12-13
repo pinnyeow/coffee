@@ -12,7 +12,7 @@ afterEach(cleanup)
 const defaults: LogBrewDefaults = {
   bean: '', roaster: '', origin: '', purchased_country: '', purchased_city: '', purchased_at: '',
   dose_g: '15', grind_xbloom: '55', rpm_xbloom: '80', water_ml: '251', water_temp_c: '92', time_str: '',
-  profile_id: 'p-light', derived_from_brew_id: '', brew_method: '', yield_g: '', grind_setting: '', drink_style: '', milk_kind: '',
+  profile_id: 'p-light', derived_from_brew_id: '', brew_method: '', yield_g: '', grind_setting: '', drink_style: '', milk_kind: '', pour_steps: '',
 }
 const profiles = [
   { id: 'p-light', name: 'Light roast', method: 'xBloom', dose_g: 15, grind: 55, ratio: 16.7, rpm: 80, temp_c: 92, is_default: true },

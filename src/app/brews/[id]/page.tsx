@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server'
 import EditBrewForm from './edit-brew-form'
 import ShareButton from './share-button'
 import { brewStats } from '@/lib/brew-display'
+import { stepName, stepSummary, type PourStep } from '@/lib/pour-steps'
 import { buildUseSettingsUrl } from '@/lib/use-settings-url'
 import { methodOf, shapeOf } from '@/lib/methods'
 
@@ -20,7 +21,7 @@ export default async function BrewDetailPage({
   const { data: brew } = await supabase
     .from('brews')
     .select(
-      'id, user_id, brew_method, yield_g, grind_setting, drink_style, milk_kind, taste_balance, dose_g, water_ml, grind_xbloom, rpm_xbloom, water_temp_c, time_seconds, rating, notes, is_best, visibility, created_at, derived_from_brew_id, bean:beans(id, name, slug, roaster, origin, roast_level, process), user:users(id, username, display_name)'
+      'id, user_id, brew_method, yield_g, grind_setting, drink_style, milk_kind, taste_balance, pour_steps, dose_g, water_ml, grind_xbloom, rpm_xbloom, water_temp_c, time_seconds, rating, notes, is_best, visibility, created_at, derived_from_brew_id, bean:beans(id, name, slug, roaster, origin, roast_level, process), user:users(id, username, display_name)'
     )
     .eq('id', id)
     .maybeSingle()
@@ -112,6 +113,7 @@ export default async function BrewDetailPage({
               milk_kind: brew.milk_kind,
               roast_level: bean?.roast_level ?? null,
               process: bean?.process ?? null,
+              pour_steps: brew.pour_steps as PourStep[] | null,
             }}
           />
         </div>
@@ -177,6 +179,7 @@ export default async function BrewDetailPage({
             drink_style: brew.drink_style ?? '',
             milk_kind: brew.milk_kind ?? '',
             taste_balance: brew.taste_balance ?? '',
+            pour_steps: brew.pour_steps?.length ? JSON.stringify(brew.pour_steps) : '',
           }}
         />
       ) : (
@@ -195,6 +198,7 @@ export default async function BrewDetailPage({
             grind_setting: brew.grind_setting,
             drink_style: brew.drink_style,
             milk_kind: brew.milk_kind,
+            pour_steps: brew.pour_steps as PourStep[] | null,
           }}
           beanSlug={bean?.slug ?? null}
           beanName={bean?.name ?? null}
@@ -231,6 +235,7 @@ function ReadOnlyBrew({
     grind_setting: string | null
     drink_style: string | null
     milk_kind: string | null
+    pour_steps: PourStep[] | null
   }
   beanSlug: string | null
   beanName: string | null
@@ -255,6 +260,16 @@ function ReadOnlyBrew({
             <Stat key={st.label} label={st.label} value={st.value} />
           ))}
         </div>
+        {brew.pour_steps?.length ? (
+          <ol className="mt-4 pt-3 border-t border-stone-100 space-y-1 text-sm">
+            {brew.pour_steps.map((st, i) => (
+              <li key={i} className="flex gap-3">
+                <span className="w-14 shrink-0 text-xs text-stone-500">{stepName(i)}</span>
+                <span className="text-stone-800">{stepSummary(st)}</span>
+              </li>
+            ))}
+          </ol>
+        ) : null}
         <div className="mt-4 pt-3 border-t border-stone-100 text-center text-sm text-amber-500">
           {'★'.repeat(brew.rating) + '☆'.repeat(5 - brew.rating)}
         </div>

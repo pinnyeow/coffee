@@ -72,6 +72,7 @@ export async function updateBrew(
       drink_style: input.drink_style ?? null,
       milk_kind: input.milk_kind ?? null,
       taste_balance: input.taste_balance ?? null,
+      ...(input.pour_steps !== undefined ? { pour_steps: input.pour_steps } : {}),
       rating: input.rating,
       // Once the user changes a placeholder rating, it's theirs and should show.
       rating_is_default: existing.rating_is_default && input.rating === existing.rating,
@@ -208,6 +209,7 @@ export async function saveBrew(
     drink_style: input.drink_style ?? null,
     milk_kind: input.milk_kind ?? null,
     taste_balance: input.taste_balance ?? null,
+    ...(input.pour_steps !== undefined ? { pour_steps: input.pour_steps } : {}),
     rating: input.rating,
     notes: input.notes,
     derived_from_brew_id: input.derived_from_brew_id ?? null,

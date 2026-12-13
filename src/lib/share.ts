@@ -1,5 +1,6 @@
 import { beanTags } from './bean-details'
-import { methodOf, shapeOf, formatRatio, isMilkDrink, type BrewMethod } from './methods'
+import { methodOf, shapeOf, formatRatio, isMilkDrink, hasPourRecipe, type BrewMethod } from './methods'
+import { stepsShareText, type PourStep } from './pour-steps'
 
 export function xbloomGrindToDescription(g: number | null): string | null {
   if (g == null) return null
@@ -29,6 +30,7 @@ export type ShareableBrew = {
   milk_kind?: string | null
   roast_level?: string | null
   process?: string | null
+  pour_steps?: PourStep[] | null
 }
 
 function formatTime(seconds: number | null) {
@@ -69,6 +71,7 @@ export function formatBrewAsText(b: ShareableBrew, mode: 'universal' | 'xbloom')
     const lines = [
       `☕ ${b.bean_name}${subtitle ? ` — ${subtitle}` : ''}`,
       methodRecipeLine(b, method),
+      ...(hasPourRecipe(method) && b.pour_steps?.length ? [stepsShareText(b.pour_steps)] : []),
       '★'.repeat(b.rating) + '☆'.repeat(5 - b.rating),
     ]
     if (b.notes) lines.push('', `"${b.notes}"`)

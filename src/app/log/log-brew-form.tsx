@@ -4,6 +4,7 @@ import { useActionState, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { saveBrew, type BrewFormState } from '@/lib/actions/brews'
 import { Chip } from '@/components/chip'
+import type { PourStep } from '@/lib/pour-steps'
 import {
   ROASTS,
   ROAST_LABELS,
@@ -25,6 +26,7 @@ import {
   defaultMethod,
   prefillFor,
   shapeOf,
+  hasPourRecipe,
   type BrewMethod,
   type RecentBrew,
   type MethodPrefill,
@@ -52,6 +54,8 @@ export type LogBrewDefaults = {
   grind_setting: string
   drink_style: string
   milk_kind: string
+  /** JSON list of pour steps from a link ("" if none). */
+  pour_steps: string
 }
 
 export type KnownBean = { name: string } & BeanDetails
@@ -68,6 +72,7 @@ export type ProfileOption = {
   grind_setting?: string | null
   yield_g?: number | null
   time_s?: number | null
+  pour_steps?: PourStep[] | null
   is_default: boolean
 }
 
@@ -95,6 +100,7 @@ function prefillValues(p: MethodPrefill): MethodValues {
     grind_setting: p.grind_setting,
     drink_style: p.drink_style,
     milk_kind: p.milk_kind,
+    pour_steps: p.pour_steps.length ? JSON.stringify(p.pour_steps) : '',
   }
 }
 
@@ -187,6 +193,7 @@ export default function LogBrewForm({
         grind_setting: defaults.grind_setting,
         drink_style: defaults.drink_style,
         milk_kind: defaults.milk_kind,
+        pour_steps: defaults.pour_steps,
       }
     }
     return prefillValues(initialPrefill!)
@@ -254,6 +261,7 @@ export default function LogBrewForm({
         next.grind_setting = p.grind_setting
       }
       if (shape !== 'espresso' && p.temp_c != null) next.water_temp_c = String(p.temp_c)
+      if (hasPourRecipe(method) && p.pour_steps?.length) next.pour_steps = JSON.stringify(p.pour_steps)
       if (shape === 'espresso') {
         if (p.yield_g != null) next.yield_g = String(p.yield_g)
         else if (p.dose_g != null && p.ratio != null) next.yield_g = String(Math.round(p.dose_g * p.ratio))

@@ -92,7 +92,7 @@ export default async function SettingsPage() {
 
   const { data: profilesData } = await supabase
     .from('profiles')
-    .select('id, name, method, dose_g, grind, ratio, rpm, temp_c, time_s, yield_g, grind_setting, is_default')
+    .select('id, name, method, dose_g, grind, ratio, rpm, temp_c, time_s, yield_g, grind_setting, pour_steps, is_default')
     .eq('user_id', user.id)
     .order('is_default', { ascending: false })
     .order('name')

@@ -4,6 +4,8 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 import { createClient } from '@/lib/supabase/server'
+import { hasPourRecipe, type BrewMethod } from '@/lib/methods'
+import { parseStepsInput } from '@/lib/pour-steps'
 
 const methodEnum = z.enum([
   'xBloom',
@@ -32,7 +34,16 @@ const ProfileSchema = z.object({
   yield_g: optionalNum,
   // Non-xBloom grinders, e.g. 'Niche 14'. xBloom keeps the numeric dial in `grind`.
   grind_setting: z.string().max(40).optional().transform((v) => v?.trim() || null),
-})
+  // Pour recipe steps (V60, Chemex) as JSON; other methods never keep them.
+  pour_steps: z.string().optional().transform((v, ctx) => {
+    const r = parseStepsInput(v)
+    if (!r.ok) {
+      ctx.addIssue({ code: 'custom', message: r.error })
+      return z.NEVER
+    }
+    return r.steps
+  }),
+}).transform((p) => (hasPourRecipe(p.method as BrewMethod) ? p : { ...p, pour_steps: null }))
 
 export type ProfileFormState = {
   error?: string

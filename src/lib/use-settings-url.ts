@@ -1,4 +1,5 @@
-import { methodOf, shapeOf, formatMinSec } from './methods'
+import { methodOf, shapeOf, formatMinSec, hasPourRecipe } from './methods'
+import type { PourStep } from './pour-steps'
 
 export type UseSettingsBrew = {
   brew_method?: string | null
@@ -12,6 +13,7 @@ export type UseSettingsBrew = {
   grind_setting?: string | null
   drink_style?: string | null
   milk_kind?: string | null
+  pour_steps?: PourStep[] | null
 }
 
 /**
@@ -52,6 +54,7 @@ export function buildUseSettingsUrl({
   if (b.time_seconds != null) {
     p.set('time', shape === 'espresso' ? String(b.time_seconds) : formatMinSec(b.time_seconds))
   }
+  if (hasPourRecipe(method) && b.pour_steps?.length) p.set('steps', JSON.stringify(b.pour_steps))
   if (shape === 'espresso') {
     if (b.drink_style) p.set('drink', b.drink_style)
     if (b.milk_kind) p.set('milk', b.milk_kind)

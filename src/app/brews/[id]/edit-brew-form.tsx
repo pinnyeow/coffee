@@ -23,6 +23,7 @@ type Defaults = {
   drink_style: string
   milk_kind: string
   taste_balance: string
+  pour_steps: string
 }
 
 export default function EditBrewForm({
@@ -53,6 +54,7 @@ export default function EditBrewForm({
     drink_style: defaults.drink_style,
     milk_kind: defaults.milk_kind,
     taste_balance: defaults.taste_balance,
+    pour_steps: defaults.pour_steps,
   })
   const [deletePending, startDelete] = useTransition()
   const set = (field: keyof MethodValues, value: string) => setValues((v) => ({ ...v, [field]: value }))
