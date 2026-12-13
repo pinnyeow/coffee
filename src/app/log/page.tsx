@@ -24,7 +24,7 @@ export default async function LogBrewPage({
 
   const { data: allProfilesData } = await supabase
     .from('profiles')
-    .select('id, name, method, dose_g, grind, grind_setting, ratio, rpm, temp_c, yield_g, time_s, is_default')
+    .select('id, name, method, dose_g, grind, grind_setting, ratio, rpm, temp_c, yield_g, time_s, pour_steps, is_default')
     .eq('user_id', user.id)
     .order('is_default', { ascending: false })
     .order('name')
@@ -56,7 +56,7 @@ export default async function LogBrewPage({
   const { data: recentData } = await supabase
     .from('brews')
     .select(
-      'brew_method, created_at, dose_g, water_ml, grind_xbloom, rpm_xbloom, water_temp_c, time_seconds, yield_g, grind_setting, drink_style, milk_kind, taste_balance, rating, bean:beans(name, roast_level, process, purchased_country, purchased_city, purchased_at)'
+      'brew_method, created_at, dose_g, water_ml, grind_xbloom, rpm_xbloom, water_temp_c, time_seconds, yield_g, grind_setting, drink_style, milk_kind, taste_balance, pour_steps, rating, bean:beans(name, roast_level, process, purchased_country, purchased_city, purchased_at)'
     )
     .eq('user_id', user.id)
     .order('created_at', { ascending: false })

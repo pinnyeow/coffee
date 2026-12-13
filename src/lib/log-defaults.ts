@@ -51,6 +51,7 @@ export function buildLogDefaults({
     grind_setting: pick('grind_text') ?? '',
     drink_style: pick('drink') ?? '',
     milk_kind: pick('milk') ?? '',
+    pour_steps: pick('steps') ?? '',
   }
 
   const hint = fromOwnerLabel

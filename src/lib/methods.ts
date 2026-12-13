@@ -1,4 +1,5 @@
 import { parseTimeToSeconds } from './slug'
+import type { PourStep } from './pour-steps'
 /**
  * Brew methods: single source of truth.
  * Must match the brews_brew_method_check constraint (migration 010) and
@@ -86,6 +87,15 @@ export function shapeOf(method: BrewMethod): MethodShape {
   if (method === 'xBloom') return 'xbloom'
   if (method === 'Espresso') return 'espresso'
   return 'filter'
+}
+
+/**
+ * Hand-poured brewers get a pour recipe (a list of steps). xBloom runs its
+ * own preset; AeroPress, French press and cold brew steep.
+ */
+const POUR_RECIPE_METHODS: readonly string[] = ['V60', 'Chemex']
+export function hasPourRecipe(method: BrewMethod): boolean {
+  return POUR_RECIPE_METHODS.includes(method)
 }
 
 /** The method row shows these three; the rest live under "More". */
@@ -181,6 +191,7 @@ export type RecentBrew = {
   milk_kind: string | null
   taste_balance: string | null
   rating: number
+  pour_steps?: PourStep[] | null
 }
 
 export type ProfileLike = {
@@ -195,6 +206,7 @@ export type ProfileLike = {
   temp_c: number | null
   yield_g?: number | null
   time_s?: number | null
+  pour_steps?: PourStep[] | null
   is_default: boolean
 }
 
@@ -241,6 +253,8 @@ export type MethodPrefill = {
   grind_setting: string
   drink_style: string
   milk_kind: string
+  /** Pour recipe steps (V60, Chemex); empty for other methods. */
+  pour_steps: PourStep[]
   /** The brew the prefill came from, for the "Last:" hint. */
   last: RecentBrew | null
 }
@@ -278,6 +292,7 @@ export function prefillFor(
       grind_setting: src.grind_setting ?? '',
       drink_style: src.drink_style ?? '',
       milk_kind: src.milk_kind ?? '',
+      pour_steps: hasPourRecipe(method) ? src.pour_steps ?? [] : [],
       last: src,
     }
   }
@@ -295,12 +310,13 @@ export function prefillFor(
       grind_setting: p.grind_setting ?? '',
       drink_style: '',
       milk_kind: '',
+      pour_steps: hasPourRecipe(method) ? p.pour_steps ?? [] : [],
       last: null,
     }
   }
   return {
     source: 'none', profile_id: '', dose_g: '', water_ml: '', water_temp_c: '', time_str: '',
-    yield_g: '', grind_setting: '', drink_style: '', milk_kind: '', last: null,
+    yield_g: '', grind_setting: '', drink_style: '', milk_kind: '', pour_steps: [], last: null,
   }
 }
 

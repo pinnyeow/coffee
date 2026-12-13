@@ -90,3 +90,58 @@ describe('MethodRow', () => {
     expect(screen.getByText('Chemex settings')).toBeTruthy()
   })
 })
+
+describe('Pour steps (V60, Chemex only)', () => {
+  const hidden = (c: HTMLElement) => (c.querySelector('input[name=pour_steps]') as HTMLInputElement).value
+  const steps = (c: HTMLElement) => (hidden(c) ? JSON.parse(hidden(c)) : [])
+
+  it('starts with "Add bloom"; adding and editing a step writes the JSON list', () => {
+    const { container } = render(<Harness start="V60" init={{ water_ml: '100' }} />)
+    fireEvent.click(screen.getByRole('button', { name: /Add bloom/ }))
+    fireEvent.change(screen.getByLabelText('Water'), { target: { value: '40' } })
+    fireEvent.change(screen.getByLabelText('Temp'), { target: { value: '93' } })
+    fireEvent.change(screen.getByLabelText('Time'), { target: { value: '30' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Spiral' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Swirl' }))
+    expect(steps(container)).toEqual([{ water_g: 40, temp_c: 93, pattern: 'spiral', time_s: 30, agitation: 'swirl' }])
+  })
+
+  it('"Add pour" copies the last step; total check shows ✓ when it matches water', () => {
+    const one = JSON.stringify([{ water_g: 40, temp_c: 93, pattern: 'spiral', time_s: 30, agitation: null }])
+    const { container } = render(<Harness start="V60" init={{ water_ml: '80', pour_steps: one }} />)
+    expect(screen.getByText(/40 g total · water is 80 g/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Add pour/ }))
+    expect(steps(container)).toHaveLength(2)
+    expect(steps(container)[1]).toEqual(steps(container)[0])
+    expect(screen.getByText(/80 g total ✓/)).toBeTruthy()
+    expect(screen.getByText('Pour 2')).toBeTruthy()
+  })
+
+  it('rows show a summary; tapping opens the step; Remove deletes it', () => {
+    const two = JSON.stringify([
+      { water_g: 40, temp_c: 93, pattern: 'spiral', time_s: 30, agitation: 'swirl' },
+      { water_g: 60, temp_c: 92, pattern: 'spiral', time_s: 30, agitation: null },
+    ])
+    const { container } = render(<Harness start="Chemex" init={{ pour_steps: two }} />)
+    expect(screen.getByText('40 g · 93° · Spiral · 30s · Swirl')).toBeTruthy()
+    fireEvent.click(screen.getByText('60 g · 92° · Spiral · 30s'))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove pour 2' }))
+    expect(steps(container)).toHaveLength(1)
+  })
+
+  it('removing the last step clears the field', () => {
+    const one = JSON.stringify([{ water_g: 40, temp_c: null, pattern: null, time_s: null, agitation: null }])
+    const { container } = render(<Harness start="V60" init={{ pour_steps: one }} />)
+    fireEvent.click(screen.getByText('40 g'))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove bloom' }))
+    expect(hidden(container)).toBe('')
+  })
+
+  it('xBloom, AeroPress, French press, cold brew and espresso have no pour steps', () => {
+    for (const m of ['xBloom', 'AeroPress', 'French press', 'Cold brew', 'Espresso'] as const) {
+      const { container, unmount } = render(<Harness start={m} />)
+      expect(container.querySelector('input[name=pour_steps]')).toBeNull()
+      unmount()
+    }
+  })
+})

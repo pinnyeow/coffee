@@ -1,6 +1,19 @@
 'use client'
 
+import { useState } from 'react'
 import { Chip } from '@/components/chip'
+import {
+  PATTERNS,
+  PATTERN_LABELS,
+  AGITATIONS,
+  AGITATION_LABELS,
+  MAX_STEPS,
+  nextStep,
+  stepName,
+  stepSummary,
+  totalWater,
+  type PourStep,
+} from '@/lib/pour-steps'
 import {
   PRIMARY_METHODS,
   MORE_METHODS,
@@ -9,6 +22,7 @@ import {
   MILK_LABELS,
   TASTES,
   TASTE_LABELS,
+  hasPourRecipe,
   shapeOf,
   formatRatio,
   formatMinSec,
@@ -29,11 +43,13 @@ export type MethodValues = {
   drink_style: string
   milk_kind: string
   taste_balance: string
+  /** JSON list of pour steps (V60, Chemex), or "". */
+  pour_steps: string
 }
 
 export const EMPTY_METHOD_VALUES: MethodValues = {
   dose_g: '', water_ml: '', grind_xbloom: '', rpm_xbloom: '', water_temp_c: '', time_str: '',
-  yield_g: '', grind_setting: '', drink_style: '', milk_kind: '', taste_balance: '',
+  yield_g: '', grind_setting: '', drink_style: '', milk_kind: '', taste_balance: '', pour_steps: '',
 }
 
 const bigInput =
@@ -108,6 +124,8 @@ export function lastHint(method: BrewMethod, last: RecentBrew | null): string | 
   if (shapeOf(method) === 'espresso' && last.yield_g != null) parts.push(`${last.dose_g}→${last.yield_g}`)
   if (last.time_seconds != null)
     parts.push(shapeOf(method) === 'espresso' ? `${last.time_seconds}s` : formatMinSec(last.time_seconds))
+  if (hasPourRecipe(method) && last.pour_steps?.length)
+    parts.push(last.pour_steps.length === 1 ? '1 pour' : `${last.pour_steps.length} pours`)
   if (last.taste_balance && last.taste_balance in TASTE_LABELS)
     parts.push(TASTE_LABELS[last.taste_balance as keyof typeof TASTE_LABELS])
   parts.push('★'.repeat(last.rating))
@@ -202,6 +220,16 @@ export function SettingsCard({
             />
           </Field>
           <Ratio value={ratio} />
+          {hasPourRecipe(method) && (
+            <div className="col-span-2">
+              <PourSteps
+                value={v.pour_steps}
+                onChange={(json) => set('pour_steps', json)}
+                water={Number(v.water_ml) || null}
+                error={errors?.pour_steps}
+              />
+            </div>
+          )}
           <div className="col-span-2">
             <Tasted v={v} set={set} />
           </div>
@@ -266,6 +294,146 @@ export function SettingsCard({
         </div>
       )}
     </div>
+  )
+}
+
+function readSteps(json: string): PourStep[] {
+  if (!json) return []
+  try {
+    const v = JSON.parse(json)
+    return Array.isArray(v) ? v : []
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Pour steps editor (V60, Chemex): one row per pour, tap a row to edit it.
+ * The list travels to the server as JSON in a hidden "pour_steps" field.
+ */
+export function PourSteps({
+  value,
+  onChange,
+  water,
+  error,
+  name = 'pour_steps',
+}: {
+  value: string
+  onChange: (json: string) => void
+  /** The brew's total water, for the "adds up" check. */
+  water: number | null
+  error?: string
+  name?: string
+}) {
+  const steps = readSteps(value)
+  const [open, setOpen] = useState<number | null>(null)
+  const write = (next: PourStep[]) => onChange(next.length ? JSON.stringify(next) : '')
+  const update = (i: number, patch: Partial<PourStep>) => write(steps.map((s, j) => (j === i ? { ...s, ...patch } : s)))
+  const num = (s: string) => (s.trim() === '' ? null : Number(s))
+  const total = totalWater(steps)
+
+  return (
+    <Field label={<span>Pours <span className="text-stone-400 normal-case">optional</span></span>} error={error}>
+      <input type="hidden" name={name} value={value} />
+      <ol className="space-y-1.5">
+        {steps.map((s, i) => (
+          <li key={i} className="rounded-xl border border-stone-200">
+            <button
+              type="button"
+              aria-expanded={open === i}
+              onClick={() => setOpen(open === i ? null : i)}
+              className="w-full flex items-baseline justify-between gap-3 px-3 py-2 text-left"
+            >
+              <span className="text-xs font-medium text-stone-500 w-14 shrink-0">{stepName(i)}</span>
+              <span className="flex-1 min-w-0 text-sm text-stone-800 truncate">
+                {s.water_g ? stepSummary(s) : 'Tap to set water'}
+              </span>
+              <span aria-hidden className="text-stone-400 text-xs">{open === i ? '▴' : '▾'}</span>
+            </button>
+            {open === i && (
+              <div className="px-3 pb-3 space-y-3 border-t border-stone-100 pt-3">
+                <div className="grid grid-cols-3 gap-3">
+                  <StepNumber label="Water" unit="g" value={s.water_g || ''} placeholder="60" onChange={(x) => update(i, { water_g: num(x) ?? 0 })} />
+                  <StepNumber label="Temp" unit="°" value={s.temp_c ?? ''} placeholder="brew" onChange={(x) => update(i, { temp_c: num(x) })} />
+                  <StepNumber label="Time" unit="s" value={s.time_s ?? ''} placeholder="30" onChange={(x) => update(i, { time_s: num(x) })} />
+                </div>
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${stepName(i)} pattern`}>
+                  {PATTERNS.map((p) => (
+                    <Chip key={p} label={PATTERN_LABELS[p]} active={s.pattern === p} onClick={() => update(i, { pattern: s.pattern === p ? null : p })} />
+                  ))}
+                </div>
+                <div className="flex flex-wrap gap-1.5" role="group" aria-label={`${stepName(i)} agitation`}>
+                  {AGITATIONS.map((a) => (
+                    <Chip key={a} label={AGITATION_LABELS[a]} active={s.agitation === a} onClick={() => update(i, { agitation: s.agitation === a ? null : a })} />
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    write(steps.filter((_, j) => j !== i))
+                    setOpen(null)
+                  }}
+                  className="text-xs text-stone-500 underline"
+                >
+                  Remove {stepName(i).toLowerCase()}
+                </button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ol>
+      <div className="mt-2 flex items-center justify-between text-xs">
+        <button
+          type="button"
+          disabled={steps.length >= MAX_STEPS}
+          onClick={() => {
+            write([...steps, nextStep(steps)])
+            setOpen(steps.length)
+          }}
+          className="font-medium text-stone-900 disabled:text-stone-300"
+        >
+          ＋ {steps.length === 0 ? 'Add bloom' : 'Add pour'}
+        </button>
+        {steps.length > 0 && (
+          <span className={water != null && total !== water ? 'text-amber-700' : 'text-stone-500'}>
+            {total} g total
+            {water != null && (total === water ? ' ✓' : ` · water is ${water} g`)}
+          </span>
+        )}
+      </div>
+    </Field>
+  )
+}
+
+function StepNumber({
+  label,
+  unit,
+  value,
+  placeholder,
+  onChange,
+}: {
+  label: string
+  unit: string
+  value: number | string
+  placeholder: string
+  onChange: (v: string) => void
+}) {
+  return (
+    <label className="block">
+      <span className="text-[11px] uppercase tracking-wider text-stone-500">{label}</span>
+      <span className="flex items-baseline gap-1">
+        <input
+          type="number"
+          aria-label={label}
+          value={value}
+          placeholder={placeholder}
+          inputMode="numeric"
+          onChange={(e) => onChange(e.target.value)}
+          className="w-full text-lg font-semibold bg-transparent border-b border-stone-300 focus:outline-none"
+        />
+        <span className="text-stone-400 text-sm">{unit}</span>
+      </span>
+    </label>
   )
 }
 

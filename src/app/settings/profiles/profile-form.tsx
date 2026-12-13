@@ -3,7 +3,9 @@
 import { useActionState, useState } from 'react'
 import Link from 'next/link'
 import { createProfile, updateProfile, type ProfileFormState } from '@/lib/actions/profiles'
-import { POUR_OVER_METHODS } from '@/lib/methods'
+import { POUR_OVER_METHODS, hasPourRecipe, type BrewMethod } from '@/lib/methods'
+import { PourSteps } from '@/components/method-fields'
+import type { PourStep } from '@/lib/pour-steps'
 
 type Profile = {
   id?: string
@@ -17,6 +19,7 @@ type Profile = {
   time_s: number | null
   yield_g: number | null
   grind_setting?: string | null
+  pour_steps?: PourStep[] | null
 }
 
 const POUR_METHODS: string[] = POUR_OVER_METHODS
@@ -34,6 +37,7 @@ export default function ProfileForm({
 
   const [state, formAction, pending] = useActionState(action, {} as ProfileFormState)
   const [method, setMethod] = useState(initial.method)
+  const [steps, setSteps] = useState(initial.pour_steps?.length ? JSON.stringify(initial.pour_steps) : '')
 
   const isEspresso = method === 'Espresso'
   const isPour = POUR_METHODS.includes(method)
@@ -108,6 +112,11 @@ export default function ProfileForm({
             </Field>
             <input type="hidden" name="yield_g" value="" />
             <input type="hidden" name="time_s" value="" />
+            {hasPourRecipe(method as BrewMethod) && (
+              <div className="col-span-2">
+                <PourSteps value={steps} onChange={setSteps} water={null} error={state.fieldErrors?.pour_steps} />
+              </div>
+            )}
           </div>
         </div>
       )}

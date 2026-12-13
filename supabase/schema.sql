@@ -96,6 +96,7 @@ create table if not exists public.brews (
   drink_style text check (drink_style in ('Espresso','Americano','Cortado','Macchiato','Flat white','Cappuccino','Latte')),
   milk_kind text check (milk_kind in ('whole','oat','other')),
   taste_balance text check (taste_balance in ('sour','balanced','bitter')),
+  pour_steps jsonb check (pour_steps is null or (jsonb_typeof(pour_steps) = 'array' and jsonb_array_length(pour_steps) between 1 and 10)),  -- V60/Chemex steps
   notes text,
   is_best boolean not null default false,
   visibility text not null default 'self' check (visibility in ('self','friends')),

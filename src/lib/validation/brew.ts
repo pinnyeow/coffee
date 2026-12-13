@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { ROASTS, PROCESSES, PROCESS_MAX } from '@/lib/bean-details'
-import { BREW_METHODS, DRINKS, MILK_KINDS, TASTES, shapeOf, isMilkDrink, type BrewMethod } from '@/lib/methods'
+import { BREW_METHODS, DRINKS, MILK_KINDS, TASTES, shapeOf, isMilkDrink, hasPourRecipe, type BrewMethod } from '@/lib/methods'
+import { parseStepsInput, type PourStep } from '@/lib/pour-steps'
 
 const methodEnum = z.enum(BREW_METHODS)
 const blank = z.literal('').transform(() => undefined)
@@ -12,6 +13,19 @@ const methodFields = {
   drink_style: z.enum(DRINKS).optional().or(blank),
   milk_kind: z.enum(MILK_KINDS).optional().or(blank),
   taste_balance: z.enum(TASTES).optional().or(blank),
+  // Pour recipe steps (V60, Chemex), sent as JSON. Missing = an old form: leave as is.
+  pour_steps: z
+    .string()
+    .optional()
+    .transform((v, ctx): PourStep[] | null | undefined => {
+      if (v === undefined) return undefined
+      const r = parseStepsInput(v)
+      if (!r.ok) {
+        ctx.addIssue({ code: 'custom', message: r.error })
+        return z.NEVER
+      }
+      return r.steps
+    }),
 }
 
 type MethodShaped = {
@@ -25,6 +39,7 @@ type MethodShaped = {
   drink_style?: (typeof DRINKS)[number]
   milk_kind?: (typeof MILK_KINDS)[number]
   taste_balance?: (typeof TASTES)[number]
+  pour_steps?: PourStep[] | null
 }
 
 /** Espresso needs a yield. (No method = old form → no extra rules.) */
@@ -39,6 +54,7 @@ function keepMethodFields<T extends MethodShaped>(v: T): T {
   if (!v.brew_method) return v
   const out = { ...v }
   const shape = shapeOf(v.brew_method)
+  if (!hasPourRecipe(v.brew_method)) out.pour_steps = null
   if (shape === 'xbloom') {
     out.yield_g = out.grind_setting = out.drink_style = out.milk_kind = out.taste_balance = undefined
   } else if (shape === 'filter') {
